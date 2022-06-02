@@ -29,7 +29,7 @@ from lxml.html import (
     html_parser,
 )
 from werkzeug import urls
-
+from odoo.tools._html_to_plaintext import _html_to_plaintext
 from odoo.tools import misc
 
 __all__ = [
@@ -40,7 +40,8 @@ __all__ = [
     "email_split",
     "encapsulate_email",
     "formataddr",
-    "html2plaintext",
+    "html_to_plaintext",
+    "html_to_formatted_plaintext",
     "html_normalize",
     "html_sanitize",
     "is_html_empty",
@@ -514,21 +515,71 @@ def html_to_inner_content(html):
     """Returns unformatted text after removing html tags and excessive whitespace from a
     string/Markup. Passed strings will first be sanitized.
     """
-    if is_html_empty(html):
-        return ''
-    if not isinstance(html, markupsafe.Markup):
-        html = html_sanitize(html)
-    processed = re.sub(HTML_NEWLINES_REGEX, ' ', html)
-    processed = re.sub(HTML_TAGS_REGEX, '', processed)
-    processed = re.sub(r' {2,}|\t', ' ', processed)
-    processed = processed.replace("\xa0", " ")
-    processed = htmllib.unescape(processed)
-    return processed.strip()
+    return _html_to_text(html)
 
 
 def create_link(url, label):
     return f'<a href="{url}" target="_blank" rel="noreferrer noopener">{label}</a>'
 
+
+def html_to_plaintext(
+    html: str | markupsafe.Markup | Literal[False] | None,
+    body_id: str | None = None,
+    encoding: str = 'utf-8',
+    include_references: bool = True,
+    keep_newlines=False,
+    skip_sanitation=False
+):
+    """
+    Returns unformatted text after removing html tags and excessive whitespace from a
+    html string/Markup.
+
+    :param str|markupsafe.Markup html: Text/Markup to process
+    :param keep_newlines: Set True to preserve `\n` characters
+    :param skip_sanitation: Set True to skip string sanitation
+    :rtype: str
+    """
+    return _html_to_text(html, convert_entities=True, formatted=False, keep_newlines=keep_newlines,
+                         skip_sanitation=skip_sanitation)
+
+
+def html_to_formatted_plaintext(html, skip_sanitation=False, **kwargs):
+    """
+    Returns formatted text from an html string/Markup with markdown-like markup.
+
+    :param str|markupsafe.Markup html: Text/Markup to process
+    :param skip_sanitation: Set True to skip string sanitation
+    :param kwargs: additional formatting options available when formatted=True.
+    :rtype: str
+    """
+    return _html_to_text(html, formatted=True, skip_sanitation=skip_sanitation, keep_images=True, **kwargs)
+
+
+def _html_to_text(html, convert_entities=False, formatted=False, keep_newlines=False,
+                  skip_sanitation=False, **kwargs):
+    if not html:
+        return ''
+
+    if is_html_empty(html):
+        return ''
+
+    if not isinstance(html, markupsafe.Markup) and not skip_sanitation:
+        html = html_sanitize(html)
+
+    tree = etree.fromstring(html, parser=etree.HTMLParser())
+    root = tree.xpath('//body')[0]
+    if formatted:
+        processed = _html_to_plaintext(root, **kwargs)
+    else:
+        processed = etree.tostring(root, encoding=str)
+        processed = re.sub(HTML_NEWLINES_REGEX, '\n' if keep_newlines else ' ', processed)
+        processed = re.sub(HTML_TAGS_REGEX, '', processed)
+        processed = re.sub(r' {2,}|\t', ' ', processed)
+        processed = processed.replace("\xa0", " ")
+    if convert_entities:
+        processed = htmllib.unescape(processed)
+    processed = processed.strip()
+    return processed
 
 def html2plaintext(
     html: str | markupsafe.Markup | Literal[False] | None,
@@ -647,8 +698,10 @@ def plaintext2html(text: str, container_tag: str | None = None, with_paragraph: 
         final += text[idx:] + '</p>'
 
     # 5. container
-    if container_tag: # FIXME: validate that container_tag is just a simple tag?
-        final = '<%s>%s</%s>' % (container_tag, final, container_tag)
+    if container_tag:
+        if not re.match(r'^[a-zA-Z]+$', container_tag):
+            raise ValueError('`container_tag` should be a simple tag.')
+        final = f'<{container_tag}>{final}</{container_tag}>'
     return markupsafe.Markup(final)
 
 def append_content_to_html(html, content, plaintext=True, preserve=False, container_tag=None):
