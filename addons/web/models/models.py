@@ -1066,8 +1066,8 @@ class Base(models.AbstractModel):
             else:
                 result.append((dt, *empty_item))
 
-        if False in groups_mapped:
-            result.extend(groups_mapped[False])
+        if None in groups_mapped:
+            result.extend(groups_mapped[None])
 
         return result
 
