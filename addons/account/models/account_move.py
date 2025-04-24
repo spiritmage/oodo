@@ -1023,7 +1023,7 @@ class AccountMove(models.Model):
             move.fiscal_position_id = self.env['account.fiscal.position'].with_company(move.company_id)._get_fiscal_position(
                 move.partner_id, delivery=delivery_partner)
 
-    @api.depends('bank_partner_id', 'currency_id', 'preferred_payment_method_line_id')
+    @api.depends('bank_partner_id', 'currency_id')
     def _compute_partner_bank_id(self):
         def _bank_selection_key(bank):
             """Sorting priority:
@@ -1041,19 +1041,6 @@ class AccountMove(models.Model):
             return (currency_priority, not bank.allow_out_payment)
 
         for move in self:
-            if (
-                payment_method := (
-                    move.preferred_payment_method_line_id
-                    or (
-                        move.bank_partner_id.property_inbound_payment_method_line_id
-                        if move.is_inbound()
-                        else move.bank_partner_id.property_outbound_payment_method_line_id
-                    )
-                )
-            ) and payment_method.journal_id:
-                move.partner_bank_id = payment_method.journal_id.bank_account_id
-                continue
-
             move.partner_bank_id = move.bank_partner_id.bank_ids.filtered(
                 lambda bank: not bank.company_id or bank.company_id == move.company_id
             ).sorted(key=_bank_selection_key)[:1]
