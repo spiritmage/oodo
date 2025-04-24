@@ -1187,6 +1187,21 @@ class AccountChartTemplate(models.AbstractModel):
             }
         }
 
+    @template(model='account.payment.method')
+    def _get_manual_payment_methods(self, template_code):
+        return {
+            "manual_out": {
+                'name': 'Manual',
+                'code': 'manual',
+                'payment_type': 'outbound',
+            },
+            "manual_in": {
+                'name': 'Manual',
+                'code': 'manual',
+                'payment_type': 'inbound',
+            },
+        }
+
     # --------------------------------------------------------------------------------
     # Tooling
     # --------------------------------------------------------------------------------
