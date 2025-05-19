@@ -1,6 +1,9 @@
+import json
+from markupsafe import Markup
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
-from odoo.tools.misc import get_lang
+from odoo.tools.misc import clean_context, get_lang
 from odoo.addons.mail.tools.parser import parse_res_ids
 from odoo.addons.mail.wizard.mail_compose_message import _reopen
 
@@ -75,6 +78,13 @@ class AccountMoveSendWizard(models.TransientModel):
         compute='_compute_mail_attachments_widget',
         store=True,
         readonly=False,
+    )
+    scheduled_date = fields.Char(
+        string="Scheduled Date",
+        compute='_compute_scheduled_date',
+        readonly=False,
+        store=True,
+        compute_sudo=False
     )
 
     model = fields.Char('Related Document Model', compute='_compute_model', readonly=False, store=True)
@@ -237,6 +247,19 @@ class AccountMoveSendWizard(models.TransientModel):
             )
 
     # Similar of mail.compose.message
+    @api.depends('res_ids', 'template_id', 'sending_methods', 'extra_edis')
+    def _compute_scheduled_date(self):
+        for wizard in self:
+            if wizard.sending_methods and wizard.template_id or wizard.extra_edis:
+                wizard.scheduled_date = (
+                    self._get_mail_default_field_value_from_template(
+                        wizard.template_id, wizard.lang, wizard.move_id, 'scheduled_date'
+                    ) or wizard.scheduled_date
+                )
+            else:
+                wizard.scheduled_date = False
+
+    # Similar of mail.compose.message
     @api.depends('template_id')
     def _compute_res_ids(self):
         for wizard in self:
@@ -360,6 +383,162 @@ class AccountMoveSendWizard(models.TransientModel):
         if not self.move_id.partner_id.invoice_template_pdf_report_id and self.pdf_report_id != self._get_default_pdf_report_id(self.move_id):
             self.move_id.partner_id.sudo().invoice_template_pdf_report_id = self.pdf_report_id
 
+    @api.model
+    def _sending_settings_whitelist(self, include_email=False):
+        """ Sending Settings that can be used when generating and sending invoices.
+        """
+        common_sending_settings = {
+            'sending_methods',
+            'invoice_edi_format',
+            'extra_edis',
+            'pdf_report',
+            'author_user_id',
+            'author_partner_id',
+        }
+        return common_sending_settings | {
+            'mail_template',
+            'mail_lang',
+            'mail_body',
+            'mail_subject',
+            'mail_partner_ids',
+            'mail_attachments_widget',
+            'allow_fallback_pdf',
+        } if include_email else common_sending_settings
+
+    def _prepare_scheduled_message_payload(self, attachment_to_create=None, allow_fallback_pdf=False):
+        """
+        Prepare the payloads for scheduling the sending of invoices.
+
+        :param list attachment_to_create:   The creation values for invoice PDF attachments.
+        :param bool allow_fallback_pdf:     In case of error when generating the documents for invoices, generate a
+                                            proforma PDF report instead.
+        :returns: list of dicts, each with:
+            - message_values: dict of values for scheduling the message.
+        """
+        schedule_messages_values = []
+        move_data_payload = {
+            **self._get_sending_settings(),
+            'pdf_report': self.pdf_report_id.id,
+            'allow_fallback_pdf': allow_fallback_pdf,
+        }
+
+        if self.sending_methods and 'email' in self.sending_methods:
+            if attachment_to_create:
+                mail_attachment_ids = self.env['ir.attachment'].create(attachment_to_create).ids
+
+            for mail_attachment in (self.mail_attachments_widget or []):
+                if mail_attachment.get('manual'):
+                    mail_attachment_ids.append(mail_attachment['id'])
+
+            mail_template = self.template_id
+            email_move_data_payload = {
+                **{k: v for k, v in move_data_payload.items() if k in self._sending_settings_whitelist(include_email=True)},
+                'sending_methods': ['email'],
+                'extra_edis': [],
+                'mail_template': self.template_id.id,
+            }
+            email_message_values = {
+                'attachment_ids': mail_attachment_ids,
+                'author_id': self.env.user.partner_id.id,
+                'body': self.body,
+                'partner_ids': self.mail_partner_ids.ids,
+                'subject': self.subject,
+                'scheduled_date': self.scheduled_date,
+                'scheduled_send_payload': email_move_data_payload,
+                'from_account_move_send': True,
+                'email_layout_xmlid': self._get_mail_layout(),
+                'email_add_signature': not bool(mail_template),
+                'mail_auto_delete': False,
+                'mail_server_id': mail_template.mail_server_id.id if mail_template else False,
+                'reply_to_force_new': False,
+            }
+            schedule_messages_values.append(email_message_values)
+
+        if self.extra_edis:
+            all_extra_edis = self._get_all_extra_edis()
+            edi_labels = ", ".join(
+                all_extra_edis.get(extra_edi, {}).get('label')
+                for extra_edi in self.extra_edis
+                if extra_edi in all_extra_edis and 'label' in all_extra_edis[extra_edi]
+            )
+            edi_body = Markup("<p>%s</p>") % (
+                _(
+                    'The request for %s is scheduled to send.',
+                    Markup("<strong>{}</strong>").format(edi_labels),
+                )
+            )
+            edi_move_data_payload = {
+                **{k: v for k, v in move_data_payload.items() if k in self._sending_settings_whitelist()},
+                'sending_methods': [],
+            }
+            edi_message_values = {
+                'author_id': self.env.user.partner_id.id,
+                'body': edi_body,
+                'scheduled_date': self.scheduled_date,
+                'subject': self.move_id.name,
+                'scheduled_send_payload': edi_move_data_payload,
+                'from_account_move_send': True,
+            }
+            schedule_messages_values.append(edi_message_values)
+
+        if other_sending_methods := [method for method in self.sending_methods if method not in ['email']] if self.sending_methods else []:
+            methods = dict(self.env['ir.model.fields'].get_field_selection('res.partner', 'invoice_sending_method'))
+            methods_labels = ", ".join(
+                methods.get(sending_method, '')
+                for sending_method in other_sending_methods
+                if sending_method in methods
+            )
+            other_body = Markup("<p>%s</p>") % (
+                _(
+                    'The %s method is scheduled to send.',
+                    Markup("<strong>{}</strong>").format(methods_labels),
+                )
+            )
+            other_move_data_payload = {
+                **{k: v for k, v in move_data_payload.items() if k in self._sending_settings_whitelist()},
+                'sending_methods': other_sending_methods,
+                'extra_edis': [],
+            }
+            other_message_values = {
+                'author_id': self.env.user.partner_id.id,
+                'body': other_body,
+                'scheduled_date': self.scheduled_date,
+                'subject': self.move_id.name,
+                'scheduled_send_payload': other_move_data_payload,
+                'from_account_move_send': True,
+            }
+            schedule_messages_values.append(other_message_values)
+
+        return schedule_messages_values
+
+    def check_for_scheduled_messages(self):
+        self.ensure_one()
+        scheduled_messages = self.env['mail.scheduled.message'].search([
+            ('notification_parameters', '!=', False),
+            ('res_id', '=', self.move_id.id)
+        ]).filtered(lambda message: message.from_account_move_send)
+        methods_data = scheduled_messages._account_get_sending_method_and_edi_data()
+
+        if methods_data:
+            conflict_labels = []
+            if conflicting_methods := methods_data['sending_methods'] & set(self.sending_methods or []):
+                methods = dict(self.env['ir.model.fields'].get_field_selection('res.partner', 'invoice_sending_method'))
+                conflict_labels += [methods[method] for method in conflicting_methods if methods.get(method)]
+
+            if conflicting_edis := methods_data['extra_edis'] & set(self.extra_edis or []):
+                all_extra_edis = self._get_all_extra_edis()
+                conflict_labels += [
+                    all_extra_edis[edi]['label']
+                    for edi in conflicting_edis
+                    if all_extra_edis.get(edi) and all_extra_edis[edi].get('label')
+                ]
+
+            if conflict_labels:
+                raise UserError(_(
+                    'The "%(methods)s" methods are already scheduled to send!',
+                    methods=', '.join(conflict_labels),
+                ))
+
     # -------------------------------------------------------------------------
     # BUSINESS ACTIONS
     # -------------------------------------------------------------------------
@@ -376,8 +555,10 @@ class AccountMoveSendWizard(models.TransientModel):
     def action_send_and_print(self, allow_fallback_pdf=False):
         """ Create invoice documents and send them."""
         self.ensure_one()
+        self.check_for_scheduled_messages()
         if self.alerts:
             self._raise_danger_alerts(self.alerts)
+
         self._update_preferred_settings()
         attachments = self._generate_and_send_invoices(
             self.move_id,
@@ -388,3 +569,61 @@ class AccountMoveSendWizard(models.TransientModel):
             return self._action_download(attachments)
         else:
             return {'type': 'ir.actions.act_window_close'}
+
+    # Similar of mail.compose.message
+    def action_schedule_message(self):
+        self._action_schedule_message()
+        return {'type': 'ir.actions.act_window_close'}
+
+    def _action_schedule_message(self, allow_fallback_pdf=False):
+        """ Create a 'scheduled message' to be posted automatically later. """
+        self.ensure_one()
+        if not self.scheduled_date:
+            raise UserError(_("A scheduled date is needed to schedule a message"))
+        self.check_for_scheduled_messages()
+        if self.alerts:
+            self._raise_danger_alerts(self.alerts)
+        self._update_preferred_settings()
+
+        create_values = []
+        cleaned_ctx = clean_context(self.env.context)
+        sending_settings = self._get_sending_settings()
+        move_data = {
+            self.move_id.sudo(): {
+                **self._get_default_sending_settings(self.move_id, **sending_settings, allow_fallback_pdf=allow_fallback_pdf),
+            }
+        }
+        # generating invoice pdf to show in the scheduled message.
+        attachment_to_create = []
+        if self.sending_methods and 'email' in self.sending_methods:
+            self._prepare_invoice_pdf_report(move_data)
+            attachment_to_create = [
+                invoice_data['pdf_attachment_values']
+                for invoice_data in move_data.values()
+                if invoice_data.get('pdf_attachment_values')
+            ]
+        schedule_messages_values = self._prepare_scheduled_message_payload(attachment_to_create, allow_fallback_pdf)
+        for schedule_message_values in schedule_messages_values:
+            common_create_values = {
+                'author_id': schedule_message_values.pop('author_id') or None,
+                'model': self.env.context.get('active_model'),
+                'res_id': self.move_id.id,
+                'scheduled_date': schedule_message_values.pop('scheduled_date'),
+                'body': schedule_message_values.pop('body') or None,
+                'send_context': cleaned_ctx,
+                'subject': schedule_message_values.pop('subject') or None,
+            }
+            if 'email' in schedule_message_values.get('scheduled_send_payload', {}).get('sending_methods', []):
+                create_values.append({
+                    **common_create_values,
+                    'attachment_ids': schedule_message_values.pop('attachment_ids') or None,
+                    'partner_ids': schedule_message_values.pop('partner_ids') or None,
+                    'notification_parameters': json.dumps(schedule_message_values),
+                })
+            else:
+                create_values.append({
+                    **common_create_values,
+                    'is_note': True,
+                    'notification_parameters': json.dumps(schedule_message_values),
+                })
+        return self.env['mail.scheduled.message'].create(create_values)
