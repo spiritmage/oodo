@@ -28,6 +28,19 @@ class AccountPaymentMethod(models.Model):
         index=True,
         default=lambda self: self.env.company,
     )
+    default_journal_id = fields.Many2one(
+        comodel_name='account.journal',
+        string='Default Journal',
+        domain="[('id', 'in', available_journal_ids)]",
+    )
+    available_journal_ids = fields.Many2many(
+        comodel_name='account.journal',
+        compute='_compute_available_journal_ids'
+    )
+    default_outstanding_payment_account_id = fields.Many2one(
+        comodel_name='account.account',
+        string='Default Outstanding Payment Account',
+    )
     active = fields.Boolean(default=True)
 
     _name_code_payment_type_company_unique = models.Constraint(
@@ -100,6 +113,20 @@ class AccountPaymentMethod(models.Model):
         if current_journal:
             payment_methods = payment_methods.filtered(lambda m: current_journal._is_payment_method_available(m.code))
         return payment_methods
+
+    @api.depends('payment_type')
+    def _compute_available_journal_ids(self):
+        """
+        Get all journals that fit the payment method domain.
+        """
+        journals = self.env['account.journal'].search([
+            '|',
+            ('company_id', 'parent_of', self.env.company.id),
+            ('company_id', 'child_of', self.env.company.id),
+            ('type', 'in', ('bank', 'cash', 'credit')),
+        ])
+        for method in self:
+            method.available_journal_ids = journals.filtered(lambda j: j._is_payment_method_available(method.code))
 
     def copy_data(self, default=None):
         default = dict(default or {})

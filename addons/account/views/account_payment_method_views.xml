@@ -10,6 +10,8 @@
                 <field name="code" readonly="id != False"/>
                 <field name="payment_type" readonly="id != False"/>
                 <field name="company_id" optional="1"/>
+                <field name="default_journal_id" optional="1"/>
+                <field name="default_outstanding_payment_account_id" optional="1"/>
             </list>
         </field>
     </record>
@@ -30,7 +32,8 @@
                             <field name="payment_type" readonly="id != False"/>
                         </group>
                         <group id="group2">
-                            <field name="company_id" readonly="1"/>
+                            <field name="default_journal_id"/>
+                            <field name="default_outstanding_payment_account_id"/>
                         </group>
                     </group>
                 </sheet>

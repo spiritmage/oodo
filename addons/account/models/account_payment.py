@@ -509,6 +509,14 @@ class AccountPayment(models.Model):
             if to_exclude:
                 pay.available_payment_method_ids = pay.available_payment_method_ids.filtered(lambda x: x.code not in to_exclude)
 
+    @api.onchange('payment_method_id')
+    def _onchange_payment_method_id(self):
+        for pay in self:
+            if default_journal := pay.payment_method_id.default_journal_id:
+                pay.journal_id = default_journal
+            else:
+                pay.journal_id = False
+
     @api.depends('payment_type', 'payment_method_id')
     def _compute_available_journal_ids(self):
         """
@@ -542,11 +550,13 @@ class AccountPayment(models.Model):
             if pay.journal_id and pay.partner_id == pay.journal_id.company_id.partner_id:
                 pay.partner_id = False
 
-    @api.depends('journal_id')
+    @api.depends('journal_id', 'payment_method_id')
     def _compute_outstanding_account_id(self):
-        # Not a related field as it gets overridden in other modules
         for pay in self:
-            pay.outstanding_account_id = pay.journal_id.outstanding_payment_account_id
+            if default_account := pay.payment_method_id.default_outstanding_payment_account_id and pay.journal_id:
+                pay.outstanding_account_id = default_account
+            else:
+                pay.outstanding_account_id = pay.journal_id.outstanding_payment_account_id
 
     @api.depends('journal_id', 'partner_id', 'partner_type')
     def _compute_destination_account_id(self):

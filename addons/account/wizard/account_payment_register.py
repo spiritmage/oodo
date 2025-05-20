@@ -532,6 +532,14 @@ class AccountPaymentRegister(models.TransientModel):
             else:
                 wizard.payment_method_id = self.env['account.payment']._get_default_payment_method(wizard.payment_type)
 
+    @api.onchange('payment_method_id')
+    def _onchange_payment_method_id(self):
+        for wizard in self:
+            if default_journal := wizard.payment_method_id.default_journal_id:
+                wizard.journal_id = default_journal
+            else:
+                wizard.journal_id = False
+
     @api.depends('payment_method_id')
     def _compute_show_require_partner_bank(self):
         """ Computes if the destination bank account must be displayed in the payment form view. By default, it
