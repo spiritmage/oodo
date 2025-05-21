@@ -15,4 +15,25 @@ patch(ProductCatalogKanbanRecord.prototype, {
         }
         return super.orderLineComponent;
     },
+<<<<<<< 4602b9c2b8f2dbc9fa206dbe5385ba96d9d3a6cf
+||||||| 7bd41f6574b268e015b73793bae5b4526bd403d5
+
+    addProduct() {
+        if (this.productCatalogData.quantity === 0 && this.productCatalogData.min_qty) {
+            super.addProduct(this.productCatalogData.min_qty);
+        } else {
+            super.addProduct(...arguments);
+        }
+    },
+
+=======
+
+    addProduct() {
+        if (this.productCatalogData.quantity === 0 && this.productCatalogData.min_qty) {
+            super.addProduct(this.productCatalogData.min_qty);
+        } else {
+            super.addProduct(...arguments);
+        }
+    },
+>>>>>>> 86bd429c2a1349ea49ba619e5bd32be8969403db
 });
