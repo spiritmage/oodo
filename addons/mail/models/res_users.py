@@ -112,7 +112,9 @@ class ResUsers(models.Model):
     def _compute_im_status(self):
         for user in self:
             user.im_status = (
-                "offline"
+                "archived"
+                if not user.active
+                else "offline"
                 if user.presence_ids.status in ["offline", False]
                 else user.manual_im_status or user.presence_ids.status
             )
