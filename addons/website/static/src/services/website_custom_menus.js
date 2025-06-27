@@ -108,11 +108,24 @@ registry.category('website_custom_menus').add('website.menu_page_properties', {
                           target_model_id: mainObject.id,
                           website_id: website.currentWebsite.id,
                       }
-                    : {
-                          target_model_id: `${mainObject.model},${mainObject.id}`,
-                          url: window.location.pathname,
-                          website_id: website.currentWebsite.id,
-                      },
+                    : (() => {
+                          let path = website.currentLocation;
+                          if (!path) {
+                              try {
+                                  path = new URL(website.currentWebsite.metadata.path).pathname;
+                              } catch {
+                                  path = website.currentWebsite.metadata.path || '/';
+                              }
+                          }
+                          if (path && !path.startsWith('/')) {
+                              path = `/${path}`;
+                          }
+                          return {
+                              target_model_id: `${mainObject.model},${mainObject.id}`,
+                              url: path || '/',
+                              website_id: website.currentWebsite.id,
+                          };
+                      })(),
             ]),
             resModel: model,
             onRecordSaved: async (record) => {
