@@ -210,7 +210,7 @@ class AccountEdiXmlUblTr(models.AbstractModel):
                 'cbc:ElectronicMail': {'_text': partner.email},
             }
         }
-        if not partner.is_company:
+        if not partner.l10n_tr_is_company:
             name_parts = partner.name.split(' ', 1)
             party_node['cac:Person'] = {
                 'cbc:FirstName': {'_text': name_parts[0]},
@@ -225,7 +225,7 @@ class AccountEdiXmlUblTr(models.AbstractModel):
             {
                 'cbc:ID': {
                     '_text': partner.vat,
-                    'schemeID': 'VKN' if partner.is_company else 'TCKN',
+                    'schemeID': 'VKN' if partner.l10n_tr_is_company else 'TCKN',
                 },
             },
             *(
