@@ -5,7 +5,7 @@
             <t t-set="show_title" t-if="order.isAECompany()" t-value="order.state !== 'draft'"/>
         </t>
         <t t-set="show_simplified_title" position="after">
-            <t t-set="show_simplified_title" t-if="order.isAECompany()" t-value="!order.partner_id?.is_company"/>
+            <t t-set="show_simplified_title" t-if="order.isAECompany()" t-value="!order.partner_id?.vat"/>
         </t>
     </t>
 </templates>
