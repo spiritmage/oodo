@@ -1,0 +1,34 @@
+<templates id="template" xml:space="preserve">
+    <t t-inherit="pos_self_order.ProductListPage" t-inherit-mode="extension">
+        <xpath expr="//span[hasclass('o-so-tabular-nums')]" position="replace">
+            <t t-if="isEventProduct(product)">
+                <t t-if="totalTicketSeats(product) > 0">
+                    <span class="o-so-tabular-nums fs-4 fw-bold text-primary">
+                        <t t-esc="totalTicketSeats(product)"/> seats available
+                    </span>
+                </t>
+                <t t-if="totalTicketSeats(product) == 0">
+                    <span class="o-so-tabular-nums fs-4 fw-bold text-primary">
+                        No seats available
+                    </span>
+                </t>
+                <t t-elif="totalTicketSeats(product) == -1">
+                    <span class="o-so-tabular-nums fs-4 fw-bold text-primary">
+                        Unlimited
+                    </span>
+                </t>
+            </t>
+            <t t-else="">
+                <span t-esc="selfOrder.formatMonetary(selfOrder.getProductDisplayPrice(product))" class="o-so-tabular-nums fs-4 fw-bold text-primary"/>
+            </t>
+        </xpath>
+        <xpath expr="//div[hasclass('product_img')]/img" position="replace">
+            <t t-if="isEventProduct(product)">
+                <img class="object-fit-cover rounded-4" t-att-src="eventProductImageUrl(product)" loading="lazy"/>
+            </t>
+            <t t-else="">
+                <img class="object-fit-cover rounded-4" t-attf-src="/web/image/product.template/#{product.id}/image_512?unique=#{product.write_date}" loading="lazy"/>
+            </t>
+        </xpath>
+    </t>
+</templates>
