@@ -187,6 +187,9 @@ export class MediaDialog extends Component {
                     element.setAttribute("style", style);
                 }
                 if (this.state.activeTab === TABS.IMAGES.id) {
+                    if (this.props.media.dataset.className) {
+                        element.dataset.className = this.props.media.dataset.className;
+                    }
                     if (this.props.media.dataset.shape) {
                         element.dataset.shape = this.props.media.dataset.shape;
                     }
