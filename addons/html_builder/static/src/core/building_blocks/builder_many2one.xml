@@ -7,6 +7,7 @@
             model="props.model"
             fields="props.fields"
             limit="props.limit"
+            null_text="props.null_text"
             domain="props.domain"
             selected="domState.selected ? [domState.selected] : []"
             select="select.bind(this)"
