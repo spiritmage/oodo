@@ -36,7 +36,6 @@ test("Open custom tab with Component option", async () => {
             <BuilderRow label="'Row 1'">
                 Test
             </BuilderRow>`;
-        static props = {};
     }
     addOption({
         selector: ".test-options-target",
@@ -440,7 +439,7 @@ test("useDomState callback shouldn't be called when the editingElement is remove
                 testEl.classList.add("s_test", "alert-info");
                 testEl.textContent = "test";
                 editingElement.after(testEl);
-                editor.shared["builderOptions"].setNextTarget(testEl);
+                editor.shared.builderOptions.setNextTarget(testEl);
             }
         },
     });

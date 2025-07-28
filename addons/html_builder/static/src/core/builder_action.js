@@ -1,15 +1,35 @@
+/**
+ * @typedef { import("../../../../html_editor/static/src/editor").PluginContext } PluginContext
+ */
+
 export class BuilderAction {
     static dependencies = [];
-    constructor(plugin, dependencies) {
-        this.window = plugin.window;
-        this.document = plugin.document;
-        this.editable = plugin.editable;
-        this.dependencies = dependencies;
-        this.services = plugin.services;
-        this.config = plugin.config;
-        this.getResource = plugin.getResource.bind(plugin);
-        this.dispatchTo = plugin.dispatchTo.bind(plugin);
-        this.delegateTo = plugin.delegateTo.bind(plugin);
+    /**
+     * @param { PluginContext } context
+     */
+    constructor(context) {
+        /** @type { PluginContext['document'] } **/
+        this.document = context.document;
+        /** @type { PluginContext['editable'] } **/
+        this.window = context.document.defaultView;
+        /** @type { PluginContext['editable'] } **/
+        this.editable = context.editable;
+        /** @type { PluginContext['dependencies'] } **/
+        this.config = context.config;
+        /** @type { PluginContext['services'] } **/
+        this.services = context.services;
+        /** @type { PluginContext['document'] } **/
+        this.document = context.document;
+        /** @type { PluginContext['editable'] } **/
+        this.editable = context.editable;
+        /** @type { PluginContext['dependencies'] } **/
+        this.dependencies = context.dependencies;
+        /** @type { PluginContext['getResource'] } **/
+        this.getResource = context.getResource;
+        /** @type { PluginContext['dispatchTo'] } **/
+        this.dispatchTo = context.dispatchTo;
+        /** @type { PluginContext['delegateTo'] } **/
+        this.delegateTo = context.delegateTo;
 
         this.setup();
 

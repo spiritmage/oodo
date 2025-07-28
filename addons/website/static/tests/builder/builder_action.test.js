@@ -138,10 +138,12 @@ describe("HTML builder tests", () => {
     });
 
     test("apply is called if clean is not defined", async () => {
-        addBuilderOption({
-            selector: ".s_test",
-            template: xml`<BuilderButton action="'testAction'">Click</BuilderButton>`,
-        });
+        addBuilderOption(
+            class extends BaseOptionComponent {
+                static selector = ".s_test";
+                static template = xml`<BuilderButton action="'testAction'">Click</BuilderButton>`;
+            }
+        );
         await setupHTMLBuilder(`<section class="s_test">Test</section>`);
         await contains(":iframe .s_test").click();
         await contains("[data-action-id='testAction']").click();
@@ -153,10 +155,12 @@ describe("HTML builder tests", () => {
     });
 
     test("custom action and shorthand action: clean actions are independent, apply is called on custom action if clean is not defined", async () => {
-        addBuilderOption({
-            selector: ".s_test",
-            template: xml`<BuilderButton action="'testAction'" classAction="'custom-class'">Click</BuilderButton>`,
-        });
+        addBuilderOption(
+            class extends BaseOptionComponent {
+                static selector = ".s_test";
+                static template = xml`<BuilderButton action="'testAction'" classAction="'custom-class'">Click</BuilderButton>`;
+            }
+        );
         await setupHTMLBuilder(`<section class="s_test">Test</section>`);
         await contains(":iframe .s_test").click();
         await contains("[data-action-id='testAction']").click();
@@ -172,7 +176,6 @@ describe("HTML builder tests", () => {
         let prepareDeferred = new Promise((r) => r());
         class TestOption extends BaseOptionComponent {
             static template = xml`<BuilderCheckbox action="'customAction'" actionParam="state.param"/>`;
-            static props = {};
             setup() {
                 super.setup();
                 this.state = useState({ param: "old param" });
@@ -192,10 +195,11 @@ describe("HTML builder tests", () => {
         addBuilderAction({
             CustomAction,
         });
-        addBuilderOption({
-            OptionComponent: TestOption,
-            selector: ".test-options-target",
-        });
+        addBuilderOption(
+            class extends TestOption {
+                static selector = ".test-options-target";
+            }
+        );
         await setupHTMLBuilder(`<section class="test-options-target">Homepage</section>`);
         await contains(":iframe .test-options-target").click();
         expect.verifySteps(["prepare"]);
@@ -210,10 +214,12 @@ describe("HTML builder tests", () => {
     });
 
     test("Data Attribute action works with non string values", async () => {
-        addBuilderOption({
-            selector: ".s_test",
-            template: xml`<BuilderButton dataAttributeAction="'customerOrderIds'" dataAttributeActionValue="[100, 200]">Click</BuilderButton>`,
-        });
+        addBuilderOption(
+            class extends BaseOptionComponent {
+                static selector = ".s_test";
+                static template = xml`<BuilderButton dataAttributeAction="'customerOrderIds'" dataAttributeActionValue="[100, 200]">Click</BuilderButton>`;
+            }
+        );
         await setupHTMLBuilder(`<section class="s_test">Test</section>`);
         await contains(":iframe .s_test").click();
         await contains(".we-bg-options-container button:contains('Click')").click();
@@ -249,10 +255,12 @@ describe("HTML builder tests", () => {
         });
 
         test("useClickableBuilderComponent", async () => {
-            addBuilderOption({
-                selector: ".test-options-target",
-                template: xml`<BuilderButton action="'isPreviewing'" actionValue="true">Toggle</BuilderButton>`,
-            });
+            addBuilderOption(
+                class extends BaseOptionComponent {
+                    static selector = ".test-options-target";
+                    static template = xml`<BuilderButton action="'isPreviewing'" actionValue="true">Toggle</BuilderButton>`;
+                }
+            );
             await setupHTMLBuilder(`<section class="test-options-target">Homepage</section>`);
             await contains(":iframe .test-options-target").click();
 
@@ -269,10 +277,12 @@ describe("HTML builder tests", () => {
         });
 
         test("useInputBuilderComponent", async () => {
-            addBuilderOption({
-                selector: ".test-options-target",
-                template: xml`<BuilderTextInput action="'isPreviewing'"/>`,
-            });
+            addBuilderOption(
+                class extends BaseOptionComponent {
+                    static selector = ".test-options-target";
+                    static template = xml`<BuilderTextInput action="'isPreviewing'"/>`;
+                }
+            );
             await setupHTMLBuilder(`<section class="test-options-target">Homepage</section>`);
             await contains(":iframe .test-options-target").click();
 
@@ -328,10 +338,12 @@ describe("HTML builder tests", () => {
             },
         });
 
-        addBuilderOption({
-            selector: ".test-options-target",
-            template: xml`<BuilderButton action="'testReload'">Click</BuilderButton>`,
-        });
+        addBuilderOption(
+            class extends BaseOptionComponent {
+                static selector = ".test-options-target";
+                static template = xml`<BuilderButton action="'testReload'">Click</BuilderButton>`;
+            }
+        );
         await setupHTMLBuilder(`<section class="test-options-target">Test</section>`);
         await contains(":iframe .test-options-target").click();
 

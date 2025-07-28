@@ -3,14 +3,16 @@ import { getCSSVariableValue, getHtmlStyle } from "@html_editor/utils/formatting
 
 export class MegaMenuOption extends BaseOptionComponent {
     static template = "website.MegaMenuOption";
+    static dependencies = ["megaMenuOptionPlugin"];
     static props = {
         getTemplatePrefix: Function,
     };
 
     setup() {
         super.setup();
+        const { getTemplatePrefix } = this.dependencies.megaMenuOptionPlugin;
         this.state = useDomState((el) => ({
-            templatePrefix: this.props.getTemplatePrefix(el),
+            templatePrefix: getTemplatePrefix(el),
         }));
     }
 

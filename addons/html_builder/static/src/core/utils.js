@@ -18,6 +18,10 @@ import { useBus } from "@web/core/utils/hooks";
 import { effect } from "@web/core/utils/reactive";
 import { useDebounced } from "@web/core/utils/timing";
 
+/**
+ * @typedef { import("../../../../html_editor/static/src/editor").PluginContext } PluginContext
+ */
+
 function isConnectedElement(el) {
     return el && el.isConnected && !!el.ownerDocument.defaultView;
 }
@@ -613,7 +617,7 @@ function useOperationWithReload(callApply, reload) {
         await callApply(...args);
         env.editor.shared.history.addStep();
         await env.editor.shared.savePlugin.save();
-        const target = env.editor.shared["builderOptions"].getReloadSelector(editingElement);
+        const target = env.editor.shared.builderOptions.getReloadSelector(editingElement);
         const url = reload.getReloadUrl?.();
         await env.editor.config.reloadEditor({ target, url });
     };
@@ -987,15 +991,45 @@ export function convertParamToObject(param) {
     }
     return param;
 }
+
+// todoo: move this class to its own file
 export class BaseOptionComponent extends Component {
     static components = {};
     static props = {};
     static template = "";
 
     setup() {
+        /** @type {PluginContext} */
+        const context = this.env.editor.shared.builderOptions.getBuilderOptionContext(
+            this.constructor
+        );
+        /** @type { PluginContext['document'] } **/
+        this.document = context.document;
+        /** @type { PluginContext['editable'] } **/
+        this.window = context.document.defaultView;
+        /** @type { PluginContext['editable'] } **/
+        this.editable = context.editable;
+        /** @type { PluginContext['dependencies'] } **/
+        this.config = context.config;
+        /** @type { PluginContext['services'] } **/
+        this.services = context.services;
+        /** @type { PluginContext['document'] } **/
+        this.document = context.document;
+        /** @type { PluginContext['editable'] } **/
+        this.editable = context.editable;
+        /** @type { PluginContext['dependencies'] } **/
+        this.dependencies = context.dependencies;
+        /** @type { PluginContext['getResource'] } **/
+        this.getResource = context.getResource;
+        /** @type { PluginContext['dispatchTo'] } **/
+        this.dispatchTo = context.dispatchTo;
+        /** @type { PluginContext['delegateTo'] } **/
+        this.delegateTo = context.delegateTo;
+
         this.isActiveItem = useIsActiveItem();
         const comp = useComponent();
         const editor = comp.env.editor;
+
         if (!comp.constructor.components) {
             comp.constructor.components = {};
         }

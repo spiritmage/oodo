@@ -12,6 +12,7 @@ import { xml } from "@odoo/owl";
 import { contains } from "@web/../tests/web_test_helpers";
 import { OPEN_DELAY } from "@web/core/tooltip/tooltip_service";
 import { addOption, defineWebsiteModels, setupWebsiteBuilder } from "../../website_helpers";
+import { BaseOptionComponent } from "@html_builder/core/utils";
 
 describe("website tests", () => {
     defineWebsiteModels();
@@ -288,10 +289,12 @@ describe("website tests", () => {
 describe.tags("desktop");
 describe("HTML builder tests", () => {
     test("add tooltip when label is too long", async () => {
-        addBuilderOption({
-            selector: ".test-options-target",
-            template: xml`<BuilderRow label="'Supercalifragilisticexpalidocious'">Palais chatouille</BuilderRow>`,
-        });
+        addBuilderOption(
+            class extends BaseOptionComponent {
+                static selector = ".test-options-target";
+                static template = xml`<BuilderRow label="'Supercalifragilisticexpalidocious'">Palais chatouille</BuilderRow>`;
+            }
+        );
         await setupHTMLBuilder(`<div class="test-options-target">b</div>`);
         await contains(":iframe .test-options-target").click();
         await hover("[data-label='Supercalifragilisticexpalidocious'] .text-truncate");
