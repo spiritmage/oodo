@@ -30,6 +30,15 @@
     <BuilderRow label.translate="Color">
         <BuilderCheckbox classAction="'no_icon_color'" inverseAction="true"/>
     </BuilderRow>
+    <BuilderContext preview="false">
+        <BuilderRow label.translate="Link Style">
+            <BuilderSelect dataAttributeAction="'customizeiconlinkunderlinevisibility'">
+                <BuilderSelectItem dataAttributeActionValue="'never'">No Underline</BuilderSelectItem>
+                <BuilderSelectItem dataAttributeActionValue="'hover'">Underline On Hover</BuilderSelectItem>
+                <BuilderSelectItem dataAttributeActionValue="'always'">Always Underline</BuilderSelectItem>
+            </BuilderSelect>
+        </BuilderRow>
+    </BuilderContext>
 </t>
 
 </templates>
