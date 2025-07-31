@@ -5,7 +5,7 @@ import { rpc } from '@web/core/network/rpc';
 export class CarouselProductCard extends Interaction {
     static selector = '.o_carousel_product_card';
     dynamicContent = {
-        '.js_add_cart': { 't-on-click': this.onClickAddToCart },
+        ".js_add_cart": { "t-on-click": this.locked(this.onClickAddToCart, true) },
         '.js_remove': { 't-on-click': this.onRemoveFromRecentlyViewed },
     };
 
