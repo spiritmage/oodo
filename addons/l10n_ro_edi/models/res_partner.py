@@ -1,3 +1,5 @@
+import stdnum
+
 from odoo import fields, models
 
 
@@ -17,3 +19,13 @@ class ResPartner(models.Model):
         formats_info = super()._get_ubl_cii_formats_info()
         formats_info['ciusro'] = {'countries': ['RO']}
         return formats_info
+
+    def _is_company_ro(self):
+        if not self.vat:
+            return False
+        _, vat_number = self._split_vat(self.vat)
+        return (
+            not self._check_tin1_ro_natural_persons.match(vat_number)
+            and not self._check_tin2_ro_natural_persons.match(vat_number)
+            and stdnum.util.get_cc_module('ro', 'vat').is_valid(vat_number)
+        )
