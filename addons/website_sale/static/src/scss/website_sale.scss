@@ -676,7 +676,8 @@
     }
 
     &.o_wsale_page_fluid {
-        &:where(:has(#o_wsale_products_grid.o_wsale_products_opt_design_showcase)) {
+        &:where(:has(#o_wsale_products_grid.o_wsale_products_opt_design_showcase)),
+        &:where(:has(#o_wsale_products_grid.o_wsale_products_opt_design_list_large)) {
             #o_wsale_products_grid {
                 margin-left: $grid-gutter-width * -0.5;
                 margin-right: $grid-gutter-width * -0.5;
