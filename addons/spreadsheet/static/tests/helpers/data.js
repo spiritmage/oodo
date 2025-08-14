@@ -85,10 +85,17 @@ export function getBasicServerData() {
  *
  * @param {string} model
  * @param {Array<string>} columns
+ * @param {{name: string, asc: boolean}[]} orderBy
  *
  * @returns { {definition: Object, columns: Array<Object>}}
  */
+<<<<<<< 10d8292f14d3b444e60dc755cd809619c67bd53a
 export function generateListDefinition(model, columns, actionXmlId) {
+||||||| 24a3351cadcc04b304c1709c7cc9f7b20657be41
+export function generateListDefinition(model, columns) {
+=======
+export function generateListDefinition(model, columns, orderBy = []) {
+>>>>>>> f10f1ede4d2bf0d92bf229c5fda8307baee038aa
     const cols = [];
     for (const name of columns) {
         const PyModel = Object.values(SpreadsheetModels).find((m) => m._name === model);
@@ -106,7 +113,7 @@ export function generateListDefinition(model, columns, actionXmlId) {
             searchParams: {
                 domain: [],
                 context: {},
-                orderBy: [],
+                orderBy,
             },
             name: "List",
             actionXmlId,
