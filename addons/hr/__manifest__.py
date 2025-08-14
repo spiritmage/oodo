@@ -17,6 +17,7 @@
         'phone_validation',
         'resource_mail',
         'web',
+        'web_hierarchy',
     ],
     'data': [
         'security/hr_security.xml',
