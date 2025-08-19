@@ -5,7 +5,7 @@ from markupsafe import Markup
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command, Domain
-from odoo.tools import float_compare, float_is_zero, format_date, groupby
+from odoo.tools import float_compare, float_is_zero, format_amount, format_date, groupby
 from odoo.tools.translate import _
 
 
@@ -324,6 +324,7 @@ class SaleOrderLine(models.Model):
     #=== COMPUTE METHODS ===#
 
     @api.depends('order_partner_id', 'order_id', 'product_id')
+    @api.depends_context('formatted_display_name')
     def _compute_display_name(self):
         name_per_id = self._additional_name_per_id()
         for so_line in self.sudo():
@@ -341,7 +342,11 @@ class SaleOrderLine(models.Model):
             name = f"{so_line.order_id.name} - {description}"
             additional_name = name_per_id.get(so_line.id)
             if additional_name:
-                name = f'{name} {additional_name}'
+                if self.env.context.get('formatted_display_name'):
+                    formatted_price = format_amount(self.env, so_line.product_id.lst_price, so_line.currency_id)
+                    name = f'{name} \t --{additional_name}-- \t --{formatted_price}--'
+                else:
+                    name = f'{name} {additional_name}'
             so_line.display_name = name
 
     def _domain_product_id(self):
