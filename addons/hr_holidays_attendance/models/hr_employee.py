@@ -14,12 +14,14 @@ class HrEmployee(models.Model):
         overtime_adjustments = {
             allocation[0].id: allocation[1]
             for allocation in self.env["hr.leave.allocation"]._read_group(
-                domain=Domain.AND(
-                    domain,
+                domain = Domain.AND(
                     [
-                        ('holiday_status_id.overtime_deductible', '=', True),
-                        ('state', '=', 'confirm'),
-                    ]),
+                        domain,
+                        [
+                            ('holiday_status_id.overtime_deductible', '=', True),
+                            ('state', '=', 'confirm'),
+                        ]
+                     ]),
                 groupby=['employee_id'],
                 aggregates=['number_of_hours_display:sum']
             )
@@ -28,3 +30,4 @@ class HrEmployee(models.Model):
             'overtime_adjustments': overtime_adjustments
         })
         return overtime_data
+
