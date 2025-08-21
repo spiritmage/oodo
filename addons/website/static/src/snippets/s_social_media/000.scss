@@ -25,6 +25,15 @@
             margin: .2rem;
         }
     }
+    &.no_icon_color {
+        a {
+            color: inherit !important;
+            i.fa {
+                color: inherit !important;
+            }
+        }
+    }
+
     &:not(.no_icon_color) {
         .s_social_media_facebook {
             &, &:hover, &:focus {

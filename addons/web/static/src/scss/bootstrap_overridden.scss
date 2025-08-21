@@ -313,3 +313,6 @@ $card-cap-padding-y: $card-spacer-y !default;
 .user-select-none {
     -webkit-user-select: none !important; // not included in BS by default
 }
+.fa-sm {
+    font-size: 0.875em;
+}
