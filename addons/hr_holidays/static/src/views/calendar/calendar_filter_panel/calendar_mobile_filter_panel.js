@@ -42,6 +42,13 @@ export class TimeOffCalendarMobileFilterPanel extends CalendarMobileFilterPanel 
             filterData[leave[3]] = leave;
         });
         this.leaveState.holidays = filterData;
+        
+        setTimeout(() => {
+            this.env.timeOffBus.trigger("holiday_data_loaded", {
+                holidays: data
+            });
+        }, 10);
+
     }
 
 }

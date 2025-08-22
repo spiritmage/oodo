@@ -1,14 +1,12 @@
 import { CalendarSidePanel } from "@web/views/calendar/calendar_side_panel/calendar_side_panel";
 import { serializeDate, serializeDateTime } from "@web/core/l10n/dates";
 import { Cache } from "@web/core/utils/cache";
-import { useService } from "@web/core/utils/hooks";
+import { useService, useBus } from "@web/core/utils/hooks";
 import { useState, onWillStart, onWillUpdateProps } from "@odoo/owl";
-import { TimeOffCalendarFilterSection } from "../filter_section/calendar_filter_section";
 
 export class TimeOffCalendarSidePanel extends CalendarSidePanel {
     static components = {
         ...CalendarSidePanel.components,
-        FilterSection: TimeOffCalendarFilterSection,
     };
     static template = "hr_holidays.TimeOffCalendarSidePanel";
 
@@ -28,6 +26,7 @@ export class TimeOffCalendarSidePanel extends CalendarSidePanel {
         this.leaveState = useState({
             mandatoryDays: [],
             bankHolidays: [],
+            holidays: [],
         });
 
         this._specialDaysCache = new Cache(
@@ -37,6 +36,9 @@ export class TimeOffCalendarSidePanel extends CalendarSidePanel {
 
         onWillStart(this.updateSpecialDays);
         onWillUpdateProps(this.updateSpecialDays);
+        useBus(this.env.timeOffBus, "holiday_data_loaded", (event) => {
+            this.leaveState.holidays = event.detail.holidays;
+        });
     }
 
     fetchSpecialDays(start, end) {
