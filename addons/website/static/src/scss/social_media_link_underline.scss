@@ -1,9 +1,9 @@
 .s_social_media,.snippet_social_link {
-    &[data-customizeiconlinkunderlinevisibility="always"] a {
+    &[data-icon-underline="always"] a {
         text-decoration: underline !important;
     }
 
-    &[data-customizeiconlinkunderlinevisibility="hover"] a {
+    &[data-icon-underline="hover"] a {
         text-decoration: none !important;
 
         &:hover {
@@ -11,7 +11,7 @@
         }
     }
 
-    &[data-customizeiconlinkunderlinevisibility="never"] a {
+    &[data-icon-underline="never"] a {
         text-decoration: none !important;
 
         &:hover {
