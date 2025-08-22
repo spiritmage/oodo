@@ -1,5 +1,6 @@
 
 .s_share {
+    $-size: map-get($spacers, 5);
     > * {
         display: inline-block;
         vertical-align: middle;
@@ -12,6 +13,13 @@
             display: flex;
             justify-content: center;
             align-items: center;
+            &:not(.fa-2x, .fa-3x, .fa-4x, .fa-5x) {
+                &.rounded-circle,
+                &.rounded {
+                    width: $-size - .5rem;
+                    height: $-size - .5rem;
+                }
+            }
         }
         margin: .2rem;
     }
