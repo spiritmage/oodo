@@ -119,7 +119,7 @@ class ResPartner(models.Model):
             'pa_index': pa_index,
             'zip': zipcode,
             'in_eu': in_eu,
-            'is_company': self.is_company,
+            'is_company': (self.l10n_it_codice_fiscale and len(self.l10n_it_codice_fiscale) == 11) or (normalized_country != 'IT' and has_vat),
             'first_name': ' '.join(self.name.split()[:1]),
             'last_name': ' '.join(self.name.split()[1:]),
         }
