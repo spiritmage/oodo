@@ -1,5 +1,7 @@
-import { expect, test } from "@odoo/hoot";
-import { setupHTMLBuilder } from "./helpers";
+import { setupHTMLBuilder } from "@html_builder/../tests/helpers";
+import { expect, test, describe } from "@odoo/hoot";
+
+describe.current.tags("desktop");
 
 test("should prevent edition in many2one field", async () => {
     await setupHTMLBuilder(

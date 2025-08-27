@@ -1,12 +1,9 @@
-import { expect, test } from "@odoo/hoot";
-import {
-    defineWebsiteModels,
-    setupWebsiteBuilder,
-} from "@website/../tests/builder/website_helpers";
-import { contains } from "@web/../tests/web_test_helpers";
+import { setupHTMLBuilder } from "@html_builder/../tests/helpers";
+import { expect, test, describe } from "@odoo/hoot";
 import { animationFrame, waitFor } from "@odoo/hoot-dom";
+import { contains } from "@web/../tests/web_test_helpers";
 
-defineWebsiteModels();
+describe.current.tags("desktop");
 
 const simpleTitleHtml = `
     <section class="s_title" data-snippet="s_title" data-name="Title">
@@ -14,7 +11,7 @@ const simpleTitleHtml = `
     </section>`;
 
 test("version control: bypass outdated", async () => {
-    await setupWebsiteBuilder(simpleTitleHtml, { versionControl: true });
+    await setupHTMLBuilder(simpleTitleHtml, { versionControl: true });
     await contains(":iframe .s_title").click();
     await waitFor(".o_we_version_control");
     expect(".o_we_version_control").toHaveCount(1);
@@ -26,7 +23,7 @@ test("version control: bypass outdated", async () => {
 });
 
 test("version control: replace outdated", async () => {
-    await setupWebsiteBuilder(simpleTitleHtml, { versionControl: true });
+    await setupHTMLBuilder(simpleTitleHtml, { versionControl: true });
     await contains(":iframe .s_title").click();
     await waitFor(".o_we_version_control");
     expect(".o_we_version_control").toHaveCount(1);

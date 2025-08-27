@@ -1,32 +1,31 @@
-import { setSelection } from "@html_editor/../tests/_helpers/selection";
-import { insertText } from "@html_editor/../tests/_helpers/user_actions";
-import { expect, test } from "@odoo/hoot";
-import { animationFrame, click, Deferred, queryOne } from "@odoo/hoot-dom";
-import { contains, defineActions, onRpc, patchWithCleanup } from "@web/../tests/web_test_helpers";
-import { WebsiteBuilderClientAction } from "@website/client_actions/website_preview/website_builder_action";
 import {
-    addActionOption,
-    addOption,
-    addPlugin,
-    defineWebsiteModels,
-    exampleWebsiteContent,
+    addBuilderAction,
+    addBuilderOption,
+    addBuilderPlugin,
     getDragHelper,
     getDragMoveHelper,
     modifyText,
-    setupWebsiteBuilder,
-    waitForEndOfOperation,
+    exampleContent,
+    setupHTMLBuilder,
     wrapExample,
-} from "@website/../tests/builder/website_helpers";
-import { Component, xml } from "@odoo/owl";
+    waitForEndOfOperation,
+} from "@html_builder/../tests/helpers";
 import { BuilderAction } from "@html_builder/core/builder_action";
+import { setSelection } from "@html_editor/../tests/_helpers/selection";
+import { insertText } from "@html_editor/../tests/_helpers/user_actions";
 import { Plugin } from "@html_editor/plugin";
+import { expect, test, describe } from "@odoo/hoot";
+import { animationFrame, click, Deferred, queryOne } from "@odoo/hoot-dom";
+import { Component, xml } from "@odoo/owl";
+import { contains, defineActions, onRpc, patchWithCleanup } from "@web/../tests/web_test_helpers";
 import { registry } from "@web/core/registry";
+import { WebsiteBuilderClientAction } from "@website/client_actions/website_preview/website_builder_action";
 
-defineWebsiteModels();
+describe.current.tags("desktop");
 
 test("basic save", async () => {
     const resultSave = setupSaveAndReloadIframe();
-    const { getEditor, getEditableContent } = await setupWebsiteBuilder(exampleWebsiteContent);
+    const { getEditor, getEditableContent } = await setupHTMLBuilder(exampleContent);
     expect(":iframe #wrap").not.toHaveClass("o_dirty");
     await modifyText(getEditor(), getEditableContent());
 
@@ -42,7 +41,7 @@ test("basic save", async () => {
 
 test("nothing to save", async () => {
     const resultSave = setupSaveAndReloadIframe();
-    const { getEditor, getEditableContent } = await setupWebsiteBuilder(exampleWebsiteContent);
+    const { getEditor, getEditableContent } = await setupHTMLBuilder(exampleContent);
     await modifyText(getEditor(), getEditableContent());
     await animationFrame();
     await contains(".o-snippets-menu button.fa-undo").click();
@@ -57,7 +56,7 @@ test("failure to save does not block the builder", async () => {
     expect.errors(1);
     let deferred = new Deferred();
     onRpc("ir.ui.view", "save", async () => await deferred);
-    const { getEditor, getEditableContent } = await setupWebsiteBuilder(exampleWebsiteContent);
+    const { getEditor, getEditableContent } = await setupHTMLBuilder(exampleContent);
     await modifyText(getEditor(), getEditableContent());
 
     await contains(".o-snippets-top-actions button:contains(Save)").click();
@@ -81,7 +80,7 @@ test("failure to save does not block the builder", async () => {
 
 test("discard modified elements", async () => {
     setupSaveAndReloadIframe();
-    const { getEditor, getEditableContent } = await setupWebsiteBuilder(exampleWebsiteContent);
+    const { getEditor, getEditableContent } = await setupHTMLBuilder(exampleContent);
     await modifyText(getEditor(), getEditableContent());
     await contains(".o-snippets-top-actions button[data-action='cancel']").click();
     await contains(".modal-content button.btn-primary").click();
@@ -96,7 +95,7 @@ test("discard without any modifications", async () => {
             this.websiteContent.el.contentDocument.body.innerHTML = wrapExample;
         },
     });
-    await setupWebsiteBuilder(exampleWebsiteContent);
+    await setupHTMLBuilder(exampleContent);
     await contains(".o-snippets-top-actions button[data-action='cancel']").click();
     expect(":iframe #wrap").not.toHaveClass("o_dirty");
     expect(":iframe #wrap").not.toHaveClass("o_editable");
@@ -104,13 +103,13 @@ test("discard without any modifications", async () => {
 });
 
 test("disable discard button when clicking on save", async () => {
-    await setupWebsiteBuilder();
+    await setupHTMLBuilder();
     await click(".o-snippets-top-actions button[data-action='save']");
     expect(".o-snippets-top-actions button[data-action='cancel']").toHaveAttribute("disabled", "");
 });
 
 test("content is escaped twice", async () => {
-    const { getEditor } = await setupWebsiteBuilder(`<div class="my_content">hey</div>`);
+    const { getEditor } = await setupHTMLBuilder(`<div class="my_content">hey</div>`);
     const editor = getEditor();
     const div = queryOne(":iframe .my_content");
     setSelection({ anchorNode: div.firstChild, anchorOffset: 0 });
@@ -128,7 +127,7 @@ test("content is escaped twice", async () => {
 });
 
 test("content is not escaped twice inside data-oe-model nodes which are not ir.ui.view", async () => {
-    const { getEditor } = await setupWebsiteBuilder(
+    const { getEditor } = await setupHTMLBuilder(
         `<div class="my_content" data-oe-model="other">hey</div>`
     );
     const editor = getEditor();
@@ -148,7 +147,7 @@ test("content is not escaped twice inside data-oe-model nodes which are not ir.u
 });
 
 test("content is not escaped twice inside root data-oe-model node which is not ir.ui.view", async () => {
-    const { getEditor } = await setupWebsiteBuilder(
+    const { getEditor } = await setupHTMLBuilder(
         `<div class="my_content" data-oe-model="other" data-oe-id="42" data-oe-field="thing">hey</div>`
     );
     const editor = getEditor();
@@ -172,7 +171,7 @@ test("reload save with target, then discard and edit again should not reselect t
         expect.step("save");
         return true;
     });
-    addActionOption({
+    addBuilderAction({
         testAction: class extends BuilderAction {
             static id = "testAction";
             reload = {};
@@ -181,13 +180,13 @@ test("reload save with target, then discard and edit again should not reselect t
             }
         },
     });
-    addOption({
+    addBuilderOption({
         selector: ".test-option",
         template: xml`<BuilderButton action="'testAction'"/>`,
         reloadTarget: true,
     });
     const deferred = new Deferred();
-    await setupWebsiteBuilder(`<div class="test-option">b</div>`, {
+    await setupHTMLBuilder(`<div class="test-option">b</div>`, {
         delayReload: async () => await deferred,
     });
     await contains(":iframe .test-option").click();
@@ -198,7 +197,7 @@ test("reload save with target, then discard and edit again should not reselect t
     await animationFrame();
     // NOTE: the goal of the following assertion is to ensure that the relaod is
     // completed. This relies on the "save" mocked for this test that does
-    // nothing to save anything and the reload (mocked in `setupWebsiteBuilder`)
+    // nothing to save anything and the reload (mocked in `setupHTMLBuilder`)
     // resets to initial content
     expect(":iframe .test-option").not.toHaveAttribute("data-applied");
     expect(".o-website-builder_sidebar button[data-name=customize]").toHaveClass("active");
@@ -209,7 +208,7 @@ test("reload save with target, then discard and edit again should not reselect t
 });
 
 test("preview shouldn't let o_dirty", async () => {
-    addActionOption({
+    addBuilderAction({
         testAction: class extends BuilderAction {
             static id = "testAction";
             apply({ editingElement }) {
@@ -230,14 +229,14 @@ test("preview shouldn't let o_dirty", async () => {
             },
         };
     }
-    addPlugin(TestPlugin);
-    addOption({
+    addBuilderPlugin(TestPlugin);
+    addBuilderOption({
         selector: ".test-option",
         template: xml`<BuilderButton action="'testAction'"/>`,
         reloadTarget: true,
     });
     const deferred = new Deferred();
-    await setupWebsiteBuilder(`<div class="test-option">b</div>`, {
+    await setupHTMLBuilder(`<div class="test-option">b</div>`, {
         delayReload: async () => await deferred,
     });
     editorIsStart = true;
@@ -253,7 +252,7 @@ test("preview shouldn't let o_dirty", async () => {
 });
 
 test("Drag and drop from sidebar should only mark the concerned elements as dirty", async () => {
-    await setupWebsiteBuilder(`
+    await setupHTMLBuilder(`
         <section class="s_dummy_snippet_1" style="height: 100px;">
             <div><p>Test</p></div>
         </section>
@@ -309,7 +308,7 @@ test("Drag and drop from sidebar should only mark the concerned elements as dirt
 });
 
 test("Drag and drop from the page should only mark the concerned elements as dirty", async () => {
-    await setupWebsiteBuilder(`
+    await setupHTMLBuilder(`
         <section class="s_dummy_snippet_1" style="height: 100px;">
             <div>
                 <p>Test</p>
@@ -382,7 +381,7 @@ test("Drag and drop from the page should only mark the concerned elements as dir
 
 test("empty links with o_translate_inline are removed on save", async () => {
     setupSaveAndReloadIframe();
-    await setupWebsiteBuilder(
+    await setupHTMLBuilder(
         `<section><a href="http://test.test" class="o_translate_inline">x</a></section>`
     );
     const link = queryOne(":iframe a");
@@ -424,7 +423,7 @@ test("'Switch Theme' after a mutation should only ask one confirmation", async (
     registry.category("actions").add("__test__switch_theme__action__", MockSwitchThemeAction);
 
     setupSaveAndReloadIframe();
-    const { getEditor, getEditableContent } = await setupWebsiteBuilder(exampleWebsiteContent);
+    const { getEditor, getEditableContent } = await setupHTMLBuilder(exampleContent);
     await modifyText(getEditor(), getEditableContent());
     await contains(`.o-snippets-tabs button[data-name="theme"]`).click();
     await contains(`.o_theme_tab button[data-action-id="switchTheme"]`).click();

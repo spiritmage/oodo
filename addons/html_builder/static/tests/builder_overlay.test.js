@@ -1,17 +1,14 @@
-import { expect, test } from "@odoo/hoot";
-import {
-    defineWebsiteModels,
-    setupWebsiteBuilder,
-} from "@website/../tests/builder/website_helpers";
-import { contains } from "@web/../tests/web_test_helpers";
+import { setupHTMLBuilder } from "@html_builder/../tests/helpers";
+import { expect, test, describe } from "@odoo/hoot";
 import { queryOne } from "@odoo/hoot-dom";
 import { animationFrame } from "@odoo/hoot-mock";
+import { contains } from "@web/../tests/web_test_helpers";
 
-defineWebsiteModels();
+describe.current.tags("desktop");
 
 test("Toggle the overlays when clicking on an option element", async () => {
     // TODO improve when more options will be defined.
-    await setupWebsiteBuilder(`
+    await setupHTMLBuilder(`
         <section>
             <div class="container">
                 <div class="row">
@@ -33,7 +30,7 @@ test("Toggle the overlays when clicking on an option element", async () => {
 });
 
 test("Refresh the overlays when their target size changes", async () => {
-    await setupWebsiteBuilder(`
+    await setupHTMLBuilder(`
         <section>
             <div class="container">
                 <div class="row">
@@ -53,7 +50,7 @@ test("Refresh the overlays when their target size changes", async () => {
 });
 
 test("Resize vertically (sizingY)", async () => {
-    await setupWebsiteBuilder(
+    await setupHTMLBuilder(
         `
         <section style>
             <div class="container">
@@ -86,7 +83,7 @@ test("Resize vertically (sizingY)", async () => {
 });
 
 test("Resize horizontally (sizingX)", async () => {
-    await setupWebsiteBuilder(
+    await setupHTMLBuilder(
         `
         <section style="width: 600px;">
             <div class="container">
@@ -120,7 +117,7 @@ test("Resize horizontally (sizingX)", async () => {
 
 // TODO to fix issue hoot (after rebase)?
 test("Resize in grid mode (sizingGrid)", async () => {
-    await setupWebsiteBuilder(
+    await setupHTMLBuilder(
         `
         <section style="width: 600px;">
             <div class="container p-0">
@@ -172,7 +169,7 @@ test("Resize in grid mode (sizingGrid)", async () => {
 });
 
 test("Mouse move on throttleForAnimation", async () => {
-    await setupWebsiteBuilder(`
+    await setupHTMLBuilder(`
         <section>
             <div class="container">
                 <div class="row">

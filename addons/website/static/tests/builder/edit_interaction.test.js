@@ -8,11 +8,11 @@ import {
     defineWebsiteModels,
     setupWebsiteBuilder,
     setupWebsiteBuilderWithSnippet,
-    waitForEndOfOperation,
 } from "./website_helpers";
 import { waitFor } from "@odoo/hoot-dom";
 import { xml } from "@odoo/owl";
 import { BuilderAction } from "@html_builder/core/builder_action";
+import { waitForEndOfOperation } from "@html_builder/../tests/helpers";
 
 defineWebsiteModels();
 
