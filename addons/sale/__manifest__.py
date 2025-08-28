@@ -91,6 +91,7 @@ This module contains all the common features of Sales Management and eCommerce.
             'sale/static/tests/tours/**/*',
             'sale/static/src/js/tours/combo_configurator_tour_utils.js',
             'sale/static/src/js/tours/product_configurator_tour_utils.js',
+            'sale/static/src/js/tours/sale_order_product_uom_integrity.js',
             'sale/static/src/js/tours/tour_utils.js',
         ],
         'web.assets_unit_tests': [
