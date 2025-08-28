@@ -5,6 +5,7 @@ import { Chatter } from "@mail/chatter/web_portal/chatter";
 import { FollowerList } from "@mail/core/web/follower_list";
 import { assignGetter, isDragSourceExternalFile } from "@mail/utils/common/misc";
 import { useAttachmentUploader } from "@mail/core/common/attachment_uploader_hook";
+import { PinnedMessagesPanel } from "@mail/core/common/pinned_messages_panel";
 import { useCustomDropzone } from "@web/core/dropzone/dropzone_hook";
 import { useHover, useMessageScrolling } from "@mail/utils/common/hooks";
 import { MailAttachmentDropzone } from "@mail/core/common/mail_attachment_dropzone";
@@ -34,6 +35,7 @@ Object.assign(Chatter.components, {
     Dropdown,
     FileUploader,
     FollowerList,
+    PinnedMessagesPanel,
     RecipientsInput,
     ScheduledMessage,
     SearchMessageInput,
@@ -87,6 +89,7 @@ patch(Chatter.prototype, {
         this.attachmentPopout = usePopoutAttachment();
         Object.assign(this.state, {
             composerType: false,
+            ispinnedMessagesActive: false,
             isAttachmentBoxOpened: this.props.isAttachmentBoxVisibleInitially,
             isSearchOpen: false,
             showActivities: true,
@@ -172,7 +175,15 @@ patch(Chatter.prototype, {
             () => [this.props.isChatterAside]
         );
     },
+    
+    onClickPinnedMessages() {
+        this.state.ispinnedMessagesActive = !this.state.ispinnedMessagesActive;
+    },
 
+    get hasPinnedMessages() {
+        return this.state.thread?.pinnedMessages?.length > 0;
+    },
+    
     async updateRecipients(record, mode = this.state.composerType) {
         if (!record) {
             return;
@@ -299,6 +310,10 @@ patch(Chatter.prototype, {
             this.messageSearch.thread = this.state.thread;
             this.closeSearch();
         }
+    },
+
+    closePinnedMessages() {
+        this.state.ispinnedMessagesActive = false;
     },
 
     closeSearch() {
