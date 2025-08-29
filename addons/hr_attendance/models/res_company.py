@@ -38,6 +38,11 @@ class ResCompany(models.Model):
     auto_check_out = fields.Boolean(string="Automatic Check Out", default=False)
     auto_check_out_tolerance = fields.Float(default=2, export_string_translation=False)
     absence_management = fields.Boolean(string="Absence Management", default=False)
+    geo_fence_attendance = fields.Boolean(string="Geo Fence Attendance")
+    workplace_latitude = fields.Float(string="Workplace latitude", digits=(10, 7), readonly=True)
+    workplace_longitude = fields.Float(string="Workplace Longitude", digits=(10, 7), readonly=True)
+    workplace_location = fields.Char(string="Location")
+    workplace_radius = fields.Float(string="Workplace Radius")
     attendance_device_tracking = fields.Boolean(string="Device & Location Tracking", default=True)
 
     @api.depends("attendance_kiosk_key")
