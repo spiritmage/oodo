@@ -414,6 +414,11 @@ class PosConfig(models.Model):
             for index, qr_data in enumerate(table_data):
                 with zip_file.open(f"{qr_data['name']} ({index + 1}).png", "w") as buf:
                     qr_data['image'].save(buf, format="PNG")
+
+                # Convert same PIL image into base64
+                img_buffer = BytesIO()
+                qr_data["image"].save(img_buffer, format="PNG")
+                qr_data["image"] = base64.b64encode(img_buffer.getvalue()).decode("utf-8")
         zip_buffer.seek(0)
 
         return {

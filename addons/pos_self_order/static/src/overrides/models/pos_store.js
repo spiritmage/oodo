@@ -1,6 +1,8 @@
+import { _t } from "@web/core/l10n/translation";
 import { PosStore } from "@point_of_sale/app/store/pos_store";
 import { patch } from "@web/core/utils/patch";
 import { PosOrder } from "@point_of_sale/app/models/pos_order";
+import { WarningDialog } from "@web/core/errors/error_dialogs";
 
 patch(PosStore.prototype, {
     async getServerOrders() {
@@ -19,6 +21,20 @@ patch(PosStore.prototype, {
     },
     _shouldLoadOrders() {
         return super._shouldLoadOrders() || this.session._self_ordering;
+    },
+    async redirectToQrForm() {
+        if (!["mobile", "consultation"].includes(this.config.self_ordering_mode)) {
+            return this.dialog.add(WarningDialog, {
+                title: _t("Get QR codes"),
+                message: _t(
+                    "Enable QR menu in the Restaurant settings to get QR codes for free on tables."
+                ),
+            });
+        }
+        return await this.action.doAction({
+            type: "ir.actions.act_url",
+            url: `/pos/free_qr_stands/${this.config.id}`,
+        });
     },
 });
 
