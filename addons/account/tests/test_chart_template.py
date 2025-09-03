@@ -58,13 +58,6 @@ def test_get_data(self, template_code):
                 ('Tax 2', 'test_tax_2_template', 0, 'test_fiscal_position_template', 'test_tax_1_template'),
             ]
         },
-        'account.group': {
-            'test_account_group_1': {
-                'name': 'test_account_group_name_1',
-                'code_prefix_start': 222220,
-                'code_prefix_end': 222229,
-            }
-        },
         'account.account': {
             'test_account_receivable_template': {
                 'name': 'property_receivable_account',
@@ -76,11 +69,17 @@ def test_get_data(self, template_code):
                 'code': '421111',
                 'account_type': 'liability_payable',
             },
+            'test_account_income_template_parent': {
+                'name': 'test_account_parent_name_1',
+                'code': '222220',
+                'account_type': 'income',
+                'active': False,
+            },
             'test_account_income_template': {
                 'name': 'property_income_account',
                 'code': '222221',
                 'account_type': 'income',
-                'group_id': 'test_account_group_1',
+                'parent_id': 'test_account_income_template_parent',
             },
             'test_account_expense_template': {
                 'name': 'property_expense_account',
@@ -853,16 +852,15 @@ class TestChartTemplate(AccountTestInvoicingCommon):
         # The module used to source the translation is the module from the xml_id or 'account' (as fallback)
 
         non_chart_data = {
-            'account.group': {
-                # try module 'no_translation'; fallback to 'account'
-                'no_translation.test_chart_template_company_test_free_account_group': {
-                    'name': 'Free Account Group',
-                    'code_prefix_start': 333330,
-                    'code_prefix_end': 333339,
-                    'company_id': company.id,
-                },
-            },
             'account.account': {
+                # try module 'no_translation'; fallback to 'account'
+                'no_translation.test_chart_template_company_test_free_account_parent': {
+                    'name': 'Free Account Group',
+                    'code': 333330,
+                    'account_type': 'asset_current',
+                    'company_id': company.id,
+                    'active': False,
+                },
                 # translate via 'translation' module
                 'translation.test_chart_template_company_test_free_account': {
                     'name': 'Free Account',
@@ -986,8 +984,8 @@ class TestChartTemplate(AccountTestInvoicingCommon):
             'bank.code@fr_BE': 'B FR',
             'bank.name@en_US': 'Bank',
             'bank.name@fr_BE': 'Bank FR',
-            'no_translation.test_chart_template_company_test_free_account_group.name@en_US': 'Free Account Group',
-            'no_translation.test_chart_template_company_test_free_account_group.name@fr_BE': 'Free Account Group account/FR',  # fallback to account
+            'no_translation.test_chart_template_company_test_free_account_parent.name@en_US': 'Free Account Group',
+            'no_translation.test_chart_template_company_test_free_account_parent.name@fr_BE': 'Free Account Group account/FR',  # fallback to account
             'tax_group_taxes.name@en_US': 'Taxes',
             'tax_group_taxes.name@fr_BE': 'Taxes FR',
             'test_tax_1_template.description@en_US': Markup('<div>Tax 1 Description</div>'),
