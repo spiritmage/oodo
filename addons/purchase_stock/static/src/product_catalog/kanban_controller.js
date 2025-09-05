@@ -1,20 +1,20 @@
 import { ProductCatalogKanbanController } from "@product/product_catalog/kanban_controller";
-import { onWillStart, useState, useSubEnv, useEffect } from "@odoo/owl";
+import { onWillStart, useState, useSubEnv, useEffect, onRendered } from "@odoo/owl";
 import { useDebounced } from "@web/core/utils/timing";
 import { useBus } from "@web/core/utils/hooks";
 
 /* Controller reacts to most UI events on product catalog view (eg. next page, filters, suggestion changes),
  * pass suggestion inputs to backend through context, and reorders kanban records based on backend computations.
  * Eg. Toggle suggest OFF -> loose suggest ctx -> product.suggested_qty set to 0 -> re-render normal catalog
- * Context passed to product.product AND purchase.order because record card is based both on
- * product.product (eg. monthly demand, forecast) and purchase.order (card highlighted, Add button) */
+ * Context passed to product.product AND purchase.order (see ./kaban_model.js) because record card is based on
+ * both product.product (eg. monthly demand, forecast) and purchase.order (card highlighted, Add button) */
 export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanbanController {
     setup() {
         super.setup();
         this.state = useState({
             numberOfDays: this.props.context.vendor_suggest_days,
             basedOn: this.props.context.vendor_suggest_based_on,
-            percentFactor: this.props.context.vendo_suggest_percent,
+            percentFactor: this.props.context.vendor_suggest_percent,
             poState: this.props.context.po_state,
             totalEstimatedPrice: 0.0,
             currencyId: this.props.context.product_catalog_currency_id,
@@ -27,51 +27,64 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
             this._baseContext = { ...this.model.config.context }; // For resetting when suggest is off
         });
 
-        /* Pass context to backend and reload front-end with computed values
-         * using a 300ms delay to avoid rendering entire kanban on each digit change */
-        this._debouncedKanbanRecompute = useDebounced(async () => {
-            this.model.config.context = this._getCatalogContext();
-            await this.model.root.load({}); // Reload the Kanban with ctx
-
+        // On every UI change reorder grid if it is not ordered
+        onRendered(async () => {
             if (this.state.suggestToggle.isOn) {
-                const product_prices = await this.orm.searchRead(
-                    "product.product",
-                    this.model.config.domain,
-                    ["suggest_estimated_price"],
-                    { context: this._getCatalogContext() }
-                );
-                this.state.totalEstimatedPrice = product_prices.reduce(
-                    (sum, p) => sum + Number(p.suggest_estimated_price || 0),
-                    0
-                );
                 await this._reorderKanbanGrid();
             }
+        });
+
+        /** Computes and reloads suggestion using what the user sees (searchModel domain)
+         * ie. all products suggested_qty computed but only the ones in search domain displayed */
+        this._kanbanReload = async (reload = true) => {
+            this.env.model.config.domain = this.env.searchModel.domain;
+            this.env.model.config.context = this._getCatalogContext();
+            if (this.state.suggestToggle.isOn) {
+                await this._computeTotalEstimatedPrice();
+            }
+            if (reload) {
+                await this.env.model.root.load(); // Reload the Kanban with ctx and domain
+            }
+        };
+
+        // Reload using a 300ms delay to avoid rendering entire kanban on each digit change
+        this._debouncedKanbanReload = useDebounced(async () => {
+            this._kanbanReload();
         }, 300); // Enough to type eg. 110 in percent input without rendering 3 times
 
         useEffect(
             () => {
-                this._debouncedKanbanRecompute();
+                this._debouncedKanbanReload();
             },
-            () => [
-                this.state.basedOn,
-                this.state.numberOfDays,
-                this.state.percentFactor,
-                this.state.suggestToggle.isOn,
-            ]
+            () => [this.state.basedOn, this.state.numberOfDays, this.state.percentFactor]
         );
 
-        /* Recompute Kanban on filter changes (incl. sidebar category filters)
-         * The "update" triggers a refresh, which can happen before debounce on slow
-         * internet --> pass suggest context to searchModel in case it refreshes first */
+        useEffect(
+            () => {
+                const isOn = this.state.suggestToggle.isOn;
+                const rld = this._toggleFilters(["suggested", "products_in_purchase_order"], isOn);
+                this._kanbanReload(!rld); // Filter changes trigger reload on their own
+            },
+            () => [this.state.suggestToggle.isOn]
+        );
+
+        // Recompute Kanban on filter changes (incl. sidebar category filters)
         useBus(this.env.searchModel, "update", () => {
-            this.env.searchModel.globalContext = this._getCatalogContext(); // Check with slow internet before removing
-            this._debouncedKanbanRecompute();
+            this.env.searchModel.globalContext = this._getCatalogContext(); // so compute has the correct context
+            if (this.state.suggestToggle.isOn) {
+                this._computeTotalEstimatedPrice();
+            }
         });
 
         const onAddAll = async () => {
-            const ctx = this._filter_add_all_ctx(this._getCatalogContext()); // IMPROVE: Quickfix
-            await this.model.orm.call("purchase.order", "action_purchase_order_suggest", [ctx]);
-            this._filterInTheOrder(); // Apply filter to show what was added
+            await this.model.orm.call(
+                "purchase.order",
+                "action_purchase_order_suggest",
+                [this._baseContext["order_id"], this.env.searchModel.domain],
+                { context: this._getCatalogContext() }
+            );
+            const rld = this._toggleFilters(["suggested", "products_in_purchase_order"], true);
+            this._kanbanReload(!rld); // Filter changes trigger reload on their own
         };
 
         useSubEnv({
@@ -80,74 +93,96 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
         });
     }
 
-    /**
-     * Removes inOrderFilter from domain key in passed context, preventing circular domain issues
-     * (ie. AddAll impacts what goes in order but shouldn't be impacted by what is in order)
-     * Improve: Assumes filters are always added as & in domains. (OR Domain.all would alter logic)
-     * Simply removing inOrderFilter before "Add All" doesn't work due to SearchModel update trigger
-     */
-    _filter_add_all_ctx(ctx) {
-        const domain_all = ["id", "!=", 0];
-        ctx.domain = Array.from(ctx.domain, (el) =>
-            el[0] === "is_in_purchase_order" && el[1] === "=" && el[2] === true ? domain_all : el
+    /** On pagination change (eg. left and right arrow) */
+    async onUpdatedPager() {
+        this._kanbanReload();
+    }
+
+    async _computeTotalEstimatedPrice() {
+        const product_prices = await this.orm.searchRead(
+            "product.product",
+            this.env.searchModel.domain,
+            ["suggest_estimated_price"],
+            { context: this._getCatalogContext() }
         );
-        return ctx;
+        this.state.totalEstimatedPrice = product_prices.reduce(
+            (sum, p) => sum + Number(p.suggest_estimated_price || 0),
+            0
+        );
     }
 
     /**
-     * Moves records with suggested_qty > 0 to the front, keeping original order.
-     * Works with normal and group filters but not accross pagination (eg if 41st
-     * record has suggested qty > 0 it won't show).
-     * @returns {null} Forces a refresh (only if changed order) by not sorting in place.
+     * Moves records with suggested_qty > 0 to the front, keeping original order if
+     * the records are not already in order. Works with normal and group filters but
+     * not accross pagination (eg if 41st record has suggested qty > 0 it won't show).
+     * @returns {null} Forces a render by not sorting in place if not already in order.
      */
     async _reorderKanbanGrid() {
         const sortBySuggested = (list) => {
-            const suggest_products = list.filter((record) => record.data.suggested_qty > 0);
-            const not_suggested_products = list.filter((record) => record.data.suggested_qty == 0);
-            return [...suggest_products, ...not_suggested_products];
+            const suggestProducts = list.filter((record) => record.data.suggested_qty > 0);
+            const notSuggestedProducts = list.filter((record) => record.data.suggested_qty == 0);
+            return [...suggestProducts, ...notSuggestedProducts];
         };
 
         const isGroupFilterOff = this.model.config.groupBy.length === 0;
         if (isGroupFilterOff) {
-            this.model.root.records = sortBySuggested(this.model.root.records);
+            if (!this._isKanbanOrdered(this.model.root.records)) {
+                this.model.root.records = sortBySuggested(this.model.root.records);
+            }
         } else {
             for (const group of this.model.root.groups || []) {
-                group.list.records = sortBySuggested(group.list.records);
+                if (!this._isKanbanOrdered(group.list.records)) {
+                    group.list.records = sortBySuggested(group.list.records);
+                }
             }
         }
     }
 
-    /** On pagination change (eg. left and right arrow) */
-    async onUpdatedPager() {
-        this._debouncedKanbanRecompute();
+    /** Returns true if all suggested products are before not suggested */
+    _isKanbanOrdered(records) {
+        let lastSuggested = false;
+        for (const record of records) {
+            const isProductSuggested = (record.data.suggested_qty || 0) > 0;
+            if (!isProductSuggested) {
+                lastSuggested = true;
+            } else if (lastSuggested) {
+                return false; // If we see again suggested after 1st non suggested
+            }
+        }
+        return true;
     }
 
-    /** Add "In the Order" filter, returning products in PO, if it wasn't already there. */
-    _filterInTheOrder() {
+    /** Toggles searchModel filters based on filter name and desired state
+     * @param {Array[string]} filterNames eg. "suggested_or_ordered"
+     * @param {boolean} turnOn eg. toggles filter "On" if turnOn = true and filter is currently "Off"
+     * @return {boolean} returns true if we toggled a filter and false if we didn't
+     */
+    _toggleFilters(filterNames, turnOn) {
         const sm = this.env.searchModel;
-        const inTheOrderFilter = Object.values(sm.searchItems).find(
-            (searchItem) => searchItem.name === "products_in_purchase_order"
-        );
-        const isActive = sm.query.some((f) => f.searchItemId === inTheOrderFilter.id);
-        sm.toggleSearchItem(inTheOrderFilter.id);
-        if (isActive) {
-            sm.toggleSearchItem(inTheOrderFilter.id); // Reapply with new updated values
+        let anyToggled = false;
+        for (const filterName of filterNames) {
+            const inTheOrderFilter = Object.values(sm.searchItems).find(
+                (searchItem) => searchItem.name === filterName
+            );
+            const isFilterOn = sm.query.some((f) => f.searchItemId === inTheOrderFilter.id);
+            if ((turnOn && !isFilterOn) || (!turnOn && isFilterOn)) {
+                sm.toggleSearchItem(inTheOrderFilter.id);
+                anyToggled = true;
+            }
         }
+        return anyToggled;
     }
 
     /**
-     * Packs the suggest parameters in a object to pass to backend
-     * (product & purchase_order models). Returns base context if suggest is OFF.
-     * @returns {Object} base context or base + suggest context
+     * Packs the suggest parameters in a object to pass to backend (product & purchase_order models)
+     * @returns {Object} base context if suggest is OFF or base + suggest context
      */
     _getCatalogContext() {
-        const ctx = { ...this._baseContext };
         if (this.state.suggestToggle.isOn === false) {
-            return ctx; // removes suggest context
+            return this._baseContext; // removes suggest context
         }
         return {
-            ...ctx,
-            domain: this.model.config.domain,
+            ...this._baseContext,
             warehouse_id: this.props.context.warehouse_id,
             suggest_based_on: this.state.basedOn,
             suggest_days: this.state.numberOfDays,
@@ -155,15 +190,12 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
         };
     }
 
-    /**  Loads last suggest toggle state from local storage (defaults to true) */
+    /** False if PO is not draft, otherwise loads last toggle state from local storage (defaults to false)  */
     _loadSuggestToggleState() {
-        if (this.props.context.po_state !== "draft") {
-            return { isOn: false };
-        }
         const local_state = JSON.parse(localStorage.getItem("purchase_stock.suggest_toggle_state"));
-        if (local_state?.isOn !== undefined) {
+        if (local_state?.isOn !== undefined && this.props.context.po_state == "draft") {
             return local_state;
         }
-        return { isOn: true };
+        return { isOn: false };
     }
 }

@@ -6,13 +6,9 @@ export class ProductCatalogPurchaseSuggestKanbanRecord extends ProductCatalogKan
      * hiding suggest line if suggest_qty == qty in PO */
     getRecordClasses(...args) {
         const classes = super.getRecordClasses(args) || "";
-
         const catalogData = this.productCatalogData || {};
-        if (catalogData.suggested_qty) {
-            if (catalogData.suggested_qty == catalogData.quantity) {
-                return classes + " o_suggest_highlight" + " o_hide_suggest_qty";
-            }
-            return classes + " o_suggest_highlight";
+        if (catalogData.suggested_qty && catalogData.suggested_qty == catalogData.quantity) {
+            return classes + " o_hide_suggest_qty";
         }
         return classes;
     }
@@ -21,11 +17,13 @@ export class ProductCatalogPurchaseSuggestKanbanRecord extends ProductCatalogKan
         return ProductCatalogPurchaseSuggestOrderLine;
     }
 
-    // Adds 1 OR suggested_qty if it is > pricelist_min_qty ELSE pricelist_min_qty
     addProduct() {
+        // Add suggested_qty or pricelist_min_qty (the greater one) if positive, otherwise add 1.
         const { min_qty = 1, suggested_qty = 0 } = this.productCatalogData;
-        Math.max(min_qty, suggested_qty) > 0
-            ? super.addProduct(Math.max(min_qty, suggested_qty))
-            : super.addProduct(1); // Don't add 0 if a vendor pricelist min_qty = 0;
+        super.addProduct(Math.max(min_qty, suggested_qty, 1));
+    }
+
+    async updateQuantity(quantity) {
+        await super.updateQuantity(quantity);
     }
 }

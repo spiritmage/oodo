@@ -33,13 +33,13 @@ class ProductProduct(models.Model):
 
     purchase_order_line_ids = fields.One2many('purchase.order.line', 'product_id', string="PO Lines")  # used to compute quantities
     monthly_demand = fields.Float(compute='_compute_monthly_demand')
-    suggested_qty = fields.Integer(compute="_compute_suggested_quantity")
+    suggested_qty = fields.Integer(compute='_compute_suggested_quantity', search='_search_product_with_suggested_quantity')
     suggest_estimated_price = fields.Float(compute='_compute_suggest_estimated_price')
 
     @api.depends("monthly_demand")
     @api.depends_context("suggest_based_on", "suggest_days", "suggest_percent", "warehouse_id")
     def _compute_suggested_quantity(self):
-        """ IMPROVE: computes too many time for one suggestion """
+        """ IMPROVE: computes too many time for one suggestion and all products """
         ctx = self.env.context
         for product in self:
             if not ctx.get("suggest_based_on"):
@@ -57,12 +57,10 @@ class ProductProduct(models.Model):
     @api.depends_context("suggest_based_on", "suggest_days", "suggest_percent", "warehouse_id")
     def _compute_suggest_estimated_price(self):
         """ IMPROVE: computes too many time for one suggestion """
-        ctx = self.env.context
         seller_args = {
-            "partner_id": self.env['res.partner'].browse(ctx.get("partner_id")),
-            "params": {'order_id': self.env['purchase.order'].browse(ctx.get("order_id"))}
+            "partner_id": self.env['res.partner'].browse(self.env.context.get("partner_id")),
+            "params": {'order_id': self.env['purchase.order'].browse(self.env.context.get("order_id"))}
         }
-        # for product in products.filtered(lambda p: p.suggested_qty > 0):
         for product in self:
             product.suggest_estimated_price = 0.0
             if product.suggested_qty <= 0:
@@ -73,6 +71,13 @@ class ProductProduct(models.Model):
 
             price = seller.price_discounted if seller else product.standard_price
             product.suggest_estimated_price = price * product.suggested_qty
+
+    def _search_product_with_suggested_quantity(self, operator, value):
+        if operator in ["in", "not in"]:
+            return NotImplemented
+        domain = Domain.AND([self.env.context.get("domain") or Domain.TRUE, [("suggested_qty", operator, value)]])
+        ids = self.search_fetch([], ["suggested_qty"]).filtered_domain(domain).ids
+        return [('id', 'in', ids)]
 
     @api.depends_context('suggest_days', 'suggest_based_on', 'warehouse_id')
     def _compute_quantities(self):
