@@ -133,15 +133,13 @@ export class BannerPlugin extends Plugin {
             </div>`
         ).childNodes[0];
         this.dependencies.dom.insert(bannerElement);
-        const baseContainerNodeName = this.dependencies.baseContainer.getDefaultNodeName();
-        const nextNode = this.dependencies.baseContainer.isCandidateForBaseContainer(blockEl)
-            ? blockEl.nodeName
-            : baseContainerNodeName;
-        this.dependencies.dom.setBlock({ tagName: nextNode });
-        fixNonEditableFirstChild(this.editable, bannerElement, baseContainerNodeName);
         this.dependencies.selection.setCursorEnd(
             bannerElement.querySelector(`.o_editor_banner_content > ${baseContainer.tagName}`)
         );
+        // Remove the old element.
+        if (bannerElement.nextSibling?.nodeName === blockEl.nodeName) {
+            bannerElement.nextSibling.remove();
+        }
         this.dependencies.history.addStep();
     }
 

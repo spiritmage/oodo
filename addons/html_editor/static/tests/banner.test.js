@@ -8,22 +8,29 @@ import { loader } from "@web/core/emoji_picker/emoji_picker";
 import { execCommand } from "./_helpers/userCommands";
 import { unformat } from "./_helpers/format";
 import { expectElementCount } from "./_helpers/ui_expectations";
+import { MAIN_PLUGINS } from "@html_editor/plugin_sets";
+import { SelectionPlaceholderPlugin } from "@html_editor/main/selection_placeholder_plugin";
 
-test("should insert a banner with focus inside followed by a paragraph", async () => {
-    const { el, editor } = await setupEditor("<p>Test[]</p>");
+const config = { Plugins: [...MAIN_PLUGINS, SelectionPlaceholderPlugin] };
+
+test("should insert a banner with focus inside", async () => {
+    const { el, editor } = await setupEditor("<p>Test[]</p>", { config });
     await insertText(editor, "/banner");
     await animationFrame();
     expect(".active .o-we-command-name").toHaveText("Banner Info");
 
     await press("enter");
+    await animationFrame();
     expect(unformat(getContent(el))).toBe(
         unformat(
-            `<p><br></p><div class="o_editor_banner user-select-none o-contenteditable-false lh-1 d-flex align-items-center alert alert-info pb-0 pt-3" data-oe-role="status" contenteditable="false" role="status">
-                    <i class="o_editor_banner_icon mb-3 fst-normal" data-oe-aria-label="Banner Info" aria-label="Banner Info">💡</i>
-                    <div class="o_editor_banner_content o-contenteditable-true w-100 px-3" contenteditable="true">
-                        <p>Test[]</p>
-                    </div>
-                </div><p><br></p>`
+            `<p data-selection-placeholder=""><br></p>
+            <div class="o_editor_banner user-select-none o-contenteditable-false lh-1 d-flex align-items-center alert alert-info pb-0 pt-3" data-oe-role="status" contenteditable="false" role="status">
+                <i class="o_editor_banner_icon mb-3 fst-normal" data-oe-aria-label="Banner Info" aria-label="Banner Info">💡</i>
+                <div class="o_editor_banner_content o-contenteditable-true w-100 px-3" contenteditable="true">
+                    <p>Test[]</p>
+                </div>
+            </div>
+            <p data-selection-placeholder=""><br></p>`
         )
     );
 
@@ -37,7 +44,7 @@ test("should insert a banner with focus inside followed by a paragraph", async (
 });
 
 test("press 'ctrl+a' inside a banner should select all the banner content", async () => {
-    const { el, editor } = await setupEditor("<p>Test[]</p>");
+    const { el, editor } = await setupEditor("<p>Test[]</p>", { config });
     await insertText(editor, "/bannerinfo");
     await press("enter");
     await manuallyDispatchProgrammaticEvent(editor.editable, "beforeinput", {
@@ -49,20 +56,21 @@ test("press 'ctrl+a' inside a banner should select all the banner content", asyn
     });
     await insertText(editor, "Test2");
     await press(["ctrl", "a"]);
+    await animationFrame();
     expect(unformat(getContent(el))).toBe(
         unformat(
-            `<p><br></p><div class="o_editor_banner user-select-none o-contenteditable-false lh-1 d-flex align-items-center alert alert-info pb-0 pt-3" data-oe-role="status" contenteditable="false" role="status">
+            `<p data-selection-placeholder=""><br></p><div class="o_editor_banner user-select-none o-contenteditable-false lh-1 d-flex align-items-center alert alert-info pb-0 pt-3" data-oe-role="status" contenteditable="false" role="status">
                     <i class="o_editor_banner_icon mb-3 fst-normal" data-oe-aria-label="Banner Info" aria-label="Banner Info">💡</i>
                     <div class="o_editor_banner_content o-contenteditable-true w-100 px-3" contenteditable="true">
                         <p>[Test</p><p>Test1</p><p>Test2]</p>
                     </div>
-                </div><p><br></p>`
+                </div><p data-selection-placeholder=""><br></p>`
         )
     );
 });
 
 test("remove all content should preserve the first paragraph tag inside the banner", async () => {
-    const { el, editor } = await setupEditor("<p>Test[]</p>");
+    const { el, editor } = await setupEditor("<p>Test[]</p>", { config });
     await insertText(editor, "/bannerinfo");
     await press("enter");
     await manuallyDispatchProgrammaticEvent(editor.editable, "beforeinput", {
@@ -74,42 +82,43 @@ test("remove all content should preserve the first paragraph tag inside the bann
     });
     await insertText(editor, "Test2");
     await press(["ctrl", "a"]);
+    await animationFrame();
     expect(unformat(getContent(el))).toBe(
         unformat(
-            `<p><br></p><div class="o_editor_banner user-select-none o-contenteditable-false lh-1 d-flex align-items-center alert alert-info pb-0 pt-3" data-oe-role="status" contenteditable="false" role="status">
+            `<p data-selection-placeholder=""><br></p><div class="o_editor_banner user-select-none o-contenteditable-false lh-1 d-flex align-items-center alert alert-info pb-0 pt-3" data-oe-role="status" contenteditable="false" role="status">
                     <i class="o_editor_banner_icon mb-3 fst-normal" data-oe-aria-label="Banner Info" aria-label="Banner Info">💡</i>
                     <div class="o_editor_banner_content o-contenteditable-true w-100 px-3" contenteditable="true">
                         <p>[Test</p><p>Test1</p><p>Test2]</p>
                     </div>
-                </div><p><br></p>`
+                </div><p data-selection-placeholder=""><br></p>`
         )
     );
 
     await press("Backspace");
     expect(unformat(getContent(el))).toBe(
         unformat(
-            `<p><br></p><div class="o_editor_banner user-select-none o-contenteditable-false lh-1 d-flex align-items-center alert alert-info pb-0 pt-3" data-oe-role="status" contenteditable="false" role="status">
+            `<p data-selection-placeholder=""><br></p><div class="o_editor_banner user-select-none o-contenteditable-false lh-1 d-flex align-items-center alert alert-info pb-0 pt-3" data-oe-role="status" contenteditable="false" role="status">
                     <i class="o_editor_banner_icon mb-3 fst-normal" data-oe-aria-label="Banner Info" aria-label="Banner Info">💡</i>
                     <div class="o_editor_banner_content o-contenteditable-true w-100 px-3" contenteditable="true"><p o-we-hint-text='Type "/" for commands' class="o-we-hint">[]<br></p></div>
-                </div><p><br></p>`
+                </div><p data-selection-placeholder=""><br></p>`
         )
     );
 });
 
 test("Inserting a banner at the top of the editable also inserts a paragraph above it", async () => {
-    const { el, editor } = await setupEditor("<p>test[]</p>");
+    const { el, editor } = await setupEditor("<p>test[]</p>", { config });
     await insertText(editor, "/bannerinfo");
     await press("enter");
     expect(unformat(getContent(el))).toBe(
         unformat(
-            `<p><br></p>
+            `<p data-selection-placeholder=""><br></p>
             <div class="o_editor_banner user-select-none o-contenteditable-false lh-1 d-flex align-items-center alert alert-info pb-0 pt-3" data-oe-role="status" contenteditable="false" role="status">
                 <i class="o_editor_banner_icon mb-3 fst-normal" data-oe-aria-label="Banner Info" aria-label="Banner Info">💡</i>
                 <div class="o_editor_banner_content o-contenteditable-true w-100 px-3" contenteditable="true">
                     <p>test[]</p>
                 </div>
             </div>
-            <p><br></p>`
+            <p data-selection-placeholder=""><br></p>`
         )
     );
 });
@@ -121,13 +130,14 @@ test("Everything gets selected with ctrl+a, including a contenteditable=false as
                 <div class="w-100 px-3" contenteditable="true">
                     <p><br></p>
                 </div>
-            </div><p>[]<br></p>`
+            </div><p>[]<br></p>`,
+        { config }
     );
     await press(["ctrl", "a"]);
     await animationFrame();
     expect(getContent(el)).toBe(
-        `<div class="o_editor_banner user-select-none o-contenteditable-false lh-1 d-flex align-items-center alert alert-info pb-0 pt-3" data-oe-role="status" contenteditable="false" role="status">
-                <i class="o_editor_banner_icon mb-3 fst-normal" data-oe-aria-label="Banner Info" aria-label="Banner Info">[💡</i>
+        `<p data-selection-placeholder="">[<br></p><div class="o_editor_banner user-select-none o-contenteditable-false lh-1 d-flex align-items-center alert alert-info pb-0 pt-3" data-oe-role="status" contenteditable="false" role="status">
+                <i class="o_editor_banner_icon mb-3 fst-normal" data-oe-aria-label="Banner Info" aria-label="Banner Info">💡</i>
                 <div class="w-100 px-3" contenteditable="true">
                     <p><br></p>
                 </div>
@@ -136,17 +146,21 @@ test("Everything gets selected with ctrl+a, including a contenteditable=false as
 });
 
 test("Everything gets selected with ctrl+a, including a banner", async () => {
-    const { el, editor } = await setupEditor("<p>test[]</p>");
+    const { el, editor } = await setupEditor("<p><br></p><p>test[]</p><p><br></p>", { config });
     await insertText(editor, "/bannerinfo");
     await press("enter");
     // Move the selection outside of the banner
-    setSelection({ anchorNode: el.querySelectorAll("p")[2], anchorOffset: 0 });
+    setSelection({
+        anchorNode: el.querySelectorAll("p")[2],
+        anchorOffset: 0,
+    });
     await insertText(editor, "Test1");
     await manuallyDispatchProgrammaticEvent(editor.editable, "beforeinput", {
         inputType: "insertParagraph",
     });
     await insertText(editor, "Test2");
     await press(["ctrl", "a"]);
+    await animationFrame();
     expect(getContent(el)).toBe(
         `<p>[<br></p><div class="o_editor_banner user-select-none o-contenteditable-false lh-1 d-flex align-items-center alert alert-info pb-0 pt-3" data-oe-role="status" contenteditable="false" role="status">
                 <i class="o_editor_banner_icon mb-3 fst-normal" data-oe-aria-label="Banner Info" aria-label="Banner Info">💡</i>
@@ -164,11 +178,13 @@ test("Everything gets selected with ctrl+a, including a banner", async () => {
 
 test("Everything gets selected with ctrl+a, including a contenteditable=false as first two elements", async () => {
     const { el } = await setupEditor(
-        '<div data-oe-role="status" contenteditable="false" role="status">a</div><div data-oe-role="status" contenteditable="false" role="status">b</div><p>cd[]</p>'
+        '<div data-oe-role="status" contenteditable="false" role="status">a</div><div data-oe-role="status" contenteditable="false" role="status">b</div><p>cd[]</p>',
+        { config }
     );
     await press(["ctrl", "a"]);
+    await animationFrame();
     expect(getContent(el)).toBe(
-        '<div data-oe-role="status" contenteditable="false" role="status">[a</div><div data-oe-role="status" contenteditable="false" role="status">b</div><p>cd]</p>'
+        '<p data-selection-placeholder="">[<br></p><div data-oe-role="status" contenteditable="false" role="status">a</div><p data-selection-placeholder=""><br></p><div data-oe-role="status" contenteditable="false" role="status">b</div><p>cd]</p>'
     );
 
     await press("Backspace");
@@ -178,7 +194,7 @@ test("Everything gets selected with ctrl+a, including a contenteditable=false as
 });
 
 test("Can change an emoji banner", async () => {
-    const { editor } = await setupEditor("<p>Test[]</p>");
+    const { editor } = await setupEditor("<p>Test[]</p>", { config });
     await insertText(editor, "/bannerinfo");
     await press("enter");
     expect("i.o_editor_banner_icon").toHaveText("💡");
@@ -195,7 +211,7 @@ test("Can change an emoji banner", async () => {
 });
 
 test("toolbar should be closed when you open the emojipicker", async () => {
-    const { editor, el } = await setupEditor(`<p class="test">Test</p><p>a[]</p>`);
+    const { editor, el } = await setupEditor(`<p class="test">Test</p><p>a[]</p>`, { config });
     await insertText(editor, "/bannerinfo");
     await press("enter");
 
@@ -214,9 +230,13 @@ test("toolbar should be closed when you open the emojipicker", async () => {
 
 test.tags("desktop", "iframe");
 test("toolbar should be closed when you open the emojipicker (iframe)", async () => {
-    const { editor, el } = await setupEditor(`<p class="test">Test</p><p>a[]</p>`, {
-        props: { iframe: true },
-    });
+    const { editor, el } = await setupEditor(
+        `<p class="test">Test</p><p>a[]</p>`,
+        {
+            props: { iframe: true },
+        },
+        { config }
+    );
     await insertText(editor, "/bannerinfo");
     await press("enter");
 
@@ -234,7 +254,7 @@ test("toolbar should be closed when you open the emojipicker (iframe)", async ()
 });
 
 test("add banner inside empty list", async () => {
-    const { el, editor } = await setupEditor("<ul><li>[]<br></li></ul>");
+    const { el, editor } = await setupEditor("<ul><li>[]<br></li></ul>", { config });
     await insertText(editor, "/bannerinfo");
     await press("enter");
     await animationFrame();
@@ -251,7 +271,7 @@ test("add banner inside empty list", async () => {
 });
 
 test("add banner inside non-empty list", async () => {
-    const { el, editor } = await setupEditor("<ul><li>Test[]</li></ul>");
+    const { el, editor } = await setupEditor("<ul><li>Test[]</li></ul>", { config });
     await insertText(editor, "/bannerinfo");
     await press("enter");
     await animationFrame();
@@ -268,18 +288,18 @@ test("add banner inside non-empty list", async () => {
 });
 
 test("should move heading element inside the banner, with paragraph element after the banner", async () => {
-    const { el, editor } = await setupEditor("<h1>Test[]</h1>");
+    const { el, editor } = await setupEditor("<h1>Test[]</h1>", { config });
     await insertText(editor, "/banner");
     await animationFrame();
     expect(".active .o-we-command-name").toHaveText("Banner Info");
 
     await press("enter");
     expect(getContent(el)).toBe(
-        `<p><br></p><div class="o_editor_banner user-select-none o-contenteditable-false lh-1 d-flex align-items-center alert alert-info pb-0 pt-3" data-oe-role="status" contenteditable="false" role="status">
+        `<p data-selection-placeholder=""><br></p><div class="o_editor_banner user-select-none o-contenteditable-false lh-1 d-flex align-items-center alert alert-info pb-0 pt-3" data-oe-role="status" contenteditable="false" role="status">
                 <i class="o_editor_banner_icon mb-3 fst-normal" data-oe-aria-label="Banner Info" aria-label="Banner Info">💡</i>
                 <div class="o_editor_banner_content o-contenteditable-true w-100 px-3" contenteditable="true">
                     <h1>Test[]</h1>
                 </div>
-            </div><p><br></p>`
+            </div><p data-selection-placeholder=""><br></p>`
     );
 });
