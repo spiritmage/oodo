@@ -6,7 +6,8 @@ import { markup } from "@odoo/owl";
 import { AnchorDialog } from "./anchor_dialog";
 import { getElementsWithOption } from "@html_builder/utils/utils";
 
-const anchorSelector = ":not(p).oe_structure > *, :not(p)[data-oe-type=html] > *";
+const anchorSelector =
+    ":not(p).oe_structure > *, :not(p)[data-oe-type=html] > *, .s_accordion > .accordion > div";
 const anchorExclude =
     ".modal *, .oe_structure .oe_structure *, [data-oe-type=html] .oe_structure *, .s_popup";
 
@@ -63,8 +64,20 @@ export class AnchorPlugin extends Plugin {
     }
 
     createAnchor(element) {
-        const titleEls = element.querySelectorAll("h1, h2, h3, h4, h5, h6");
-        const title = titleEls.length > 0 ? titleEls[0].innerText : element.dataset.name;
+        let title = element.dataset.name;
+
+        if (element.classList.contains("accordion-item")) {
+            const span = element.querySelector(".accordion-button span");
+            if (span) {
+                title = span.innerText;
+            }
+        } else {
+            const titleEls = element.querySelectorAll("h1, h2, h3, h4, h5, h6");
+            if (titleEls.length > 0) {
+                title = titleEls[0].innerText;
+            }
+        }
+
         const anchorName = this.formatAnchor(title);
 
         let n = "";
