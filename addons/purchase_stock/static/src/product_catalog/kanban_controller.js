@@ -2,6 +2,11 @@ import { ProductCatalogKanbanController } from "@product/product_catalog/kanban_
 import { onWillStart, useState, useSubEnv, useEffect, onRendered } from "@odoo/owl";
 import { useDebounced } from "@web/core/utils/timing";
 import { useBus } from "@web/core/utils/hooks";
+const { DateTime } = luxon;
+
+function toServerDatetime(datetime) {
+    return new Date(datetime).toISOString().slice(0, 19).replace("T", " ");
+}
 
 /* Controller reacts to most UI events on product catalog view (eg. next page, filters, suggestion changes),
  * pass suggestion inputs to backend through context, and reorders kanban records based on backend computations.
@@ -30,7 +35,7 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
         // On every UI change reorder grid if it is not ordered
         onRendered(async () => {
             if (this.state.suggestToggle.isOn) {
-                await this._reorderKanbanGrid();
+                await this._reorderKanbanGrid(); // idempotent reorder
             }
         });
 
@@ -153,13 +158,13 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
     }
 
     /** Toggles searchModel filters based on filter name and desired state
-     * @param {Array[string]} filterNames eg. "suggested_or_ordered"
+     * @param {Array[string]} filterNames eg. ["suggested"]
      * @param {boolean} turnOn eg. toggles filter "On" if turnOn = true and filter is currently "Off"
      * @return {boolean} returns true if we toggled a filter and false if we didn't
      */
     _toggleFilters(filterNames, turnOn) {
-        const sm = this.env.searchModel;
         let anyToggled = false;
+        const sm = this.env.searchModel;
         for (const filterName of filterNames) {
             const inTheOrderFilter = Object.values(sm.searchItems).find(
                 (searchItem) => searchItem.name === filterName
@@ -181,9 +186,12 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
         if (this.state.suggestToggle.isOn === false) {
             return this._baseContext; // removes suggest context
         }
+        const [start, limit] = this._getMonthlyDemandRange(this.state.basedOn);
         return {
             ...this._baseContext,
             warehouse_id: this.props.context.warehouse_id,
+            monthly_demand_start: toServerDatetime(start),
+            monthly_demand_limit: toServerDatetime(limit),
             suggest_based_on: this.state.basedOn,
             suggest_days: this.state.numberOfDays,
             suggest_percent: this.state.percentFactor,
@@ -197,5 +205,38 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
             return local_state;
         }
         return { isOn: false };
+    }
+
+    /** Transform a string to its equivalent date range using hardcoded rules */
+    _getMonthlyDemandRange(basedOn) {
+        const now = DateTime.now();
+        let startDate = now;
+        let limitDate = now;
+
+        if (!basedOn || basedOn === "actual_demand" || basedOn === "30_days") {
+            startDate = now.minus({ days: 30 });
+        } else if (basedOn === "one_week") {
+            startDate = now.minus({ weeks: 1 });
+        } else if (basedOn === "three_months") {
+            startDate = now.minus({ months: 3 });
+        } else if (basedOn === "one_year") {
+            startDate = now.minus({ years: 1 });
+        } else {
+            startDate = DateTime.local(now.year - 1, now.month, now.day);
+
+            if (basedOn === "last_year_m_plus_1") {
+                startDate = startDate.plus({ months: 1 });
+            } else if (basedOn === "last_year_m_plus_2") {
+                startDate = startDate.plus({ months: 2 });
+            }
+
+            if (basedOn === "last_year_quarter") {
+                limitDate = startDate.plus({ months: 3 });
+            } else {
+                limitDate = startDate.plus({ months: 1 });
+            }
+        }
+
+        return [startDate, limitDate];
     }
 }
