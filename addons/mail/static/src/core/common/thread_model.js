@@ -309,7 +309,7 @@ export class Thread extends Record {
         return (
             !this.isTransient &&
             this.typesAllowingCalls.includes(this.channel_type) &&
-            !this.correspondent?.persona.eq(this.store.odoobot)
+            !this.channel?.correspondent?.persona.eq(this.store.odoobot)
         );
     }
 
