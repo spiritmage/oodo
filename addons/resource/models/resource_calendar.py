@@ -363,6 +363,7 @@ class ResourceCalendar(models.Model):
             for tz in resources_per_tz.keys()
         }
         result_per_resource_id = dict()
+        fully_flexible_resources = resources._is_fully_flexible_at(start_dt, end_dt)
         for tz, resources in resources_per_tz.items():
             res = result_per_tz[tz]
             res_intervals = WorkIntervals(res)
@@ -370,7 +371,7 @@ class ResourceCalendar(models.Model):
             end_datetime = end_dt.astimezone(tz)
 
             for resource in resources:
-                if resource and resource._is_fully_flexible():
+                if not self or (resource and fully_flexible_resources[resource]):
                     # If the resource is fully flexible, return the whole period from start_dt to end_dt with a dummy attendance
                     hours = (end_dt - start_dt).total_seconds() / 3600
                     days = hours / 24
@@ -378,8 +379,8 @@ class ResourceCalendar(models.Model):
                         'duration_hours': hours,
                         'duration_days': days,
                     })
-                    result_per_resource_id[resource.id] = WorkIntervals([(start_dt, end_dt, dummy_attendance)])
-                elif resource and resource.calendar_id.flexible_hours:
+                    result_per_resource_id[resource.id] = WorkIntervals([(start_datetime, end_datetime, dummy_attendance)])
+                elif self.flexible_hours:
                     # For flexible Calendars, we create intervals to fill in the weekly intervals with the average daily hours
                     # until the full time required hours are met. This gives us the most correct approximation when looking at a daily
                     # and weekly range for time offs and overtime calculations and work entry generation
@@ -387,8 +388,8 @@ class ResourceCalendar(models.Model):
                     end_datetime_adjusted = end_datetime - relativedelta(seconds=1)
                     end_date = end_datetime_adjusted.date()
 
-                    full_time_required_hours = resource.calendar_id.full_time_required_hours
-                    max_hours_per_day = resource.calendar_id.hours_per_day
+                    full_time_required_hours = self.full_time_required_hours
+                    max_hours_per_day = self.hours_per_day
 
                     intervals = []
                     current_start_day = start_date
