@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+    <t t-name="project.ProjectTemplateButtons">
+        <div class="btn-group o_template_icon_group ms-auto d-flex" t-if="this.isProjectManager">
+            <i role="button" t-on-click.stop="onEditClick" class="ms-1 btn btn-sm btn-link fa fa-pencil fs-3"></i>
+            <i role="button" t-on-click.stop="onDeleteClick" class="btn btn-sm text-danger fa fa-trash fs-3"></i>
+        </div>
+    </t>
+</templates>
