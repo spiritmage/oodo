@@ -1,6 +1,8 @@
 import { Plugin } from "@html_editor/plugin";
 import { parseHTML } from "@html_editor/utils/html";
 import { _t } from "@web/core/l10n/translation";
+import { paragraphRelatedElementsSelector } from "../utils/dom_info";
+import { closestElement } from "../utils/dom_traversal";
 import { isHtmlContentSupported } from "@html_editor/core/selection_plugin";
 
 export class StarPlugin extends Plugin {
@@ -34,6 +36,10 @@ export class StarPlugin extends Plugin {
                 commandParams: { length: 5 },
             },
         ],
+        require_editable_selection_predicate: (targetNode) =>
+            closestElement(targetNode, ".o_stars"),
+        selectors_for_feff_providers: () =>
+            `:is(${paragraphRelatedElementsSelector}) :is(.o_stars)`,
     };
 
     setup() {
@@ -75,7 +81,7 @@ export class StarPlugin extends Plugin {
 
     addStars({ length }) {
         const stars = Array.from({ length }, () => '<i class="fa fa-star-o"></i>').join("");
-        const html = `\u200B<span contenteditable="false" class="o_stars">${stars}</span>\u200B`;
+        const html = `<span contenteditable="false" class="o_stars">${stars}</span>`;
         this.dependencies.dom.insert(parseHTML(this.document, html));
         this.dependencies.history.addStep();
     }

@@ -4,6 +4,8 @@ import { _t } from "@web/core/l10n/translation";
 import { MediaDialog } from "./media_dialog/media_dialog";
 import { ColorSelector } from "../font/color_selector";
 import { isHtmlContentSupported } from "@html_editor/core/selection_plugin";
+import { closestElement } from "@html_editor/utils/dom_traversal";
+import { ICON_SELECTOR } from "@html_editor/utils/dom_info";
 
 export class IconPlugin extends Plugin {
     static id = "icon";
@@ -138,6 +140,8 @@ export class IconPlugin extends Plugin {
                 text: _t("Replace"),
             },
         ],
+        require_editable_selection_predicate: (targetNode) =>
+            closestElement(targetNode, ICON_SELECTOR),
     };
 
     getTargetedIcon() {
