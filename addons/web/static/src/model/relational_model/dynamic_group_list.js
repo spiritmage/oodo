@@ -29,7 +29,7 @@ export class DynamicGroupList extends DynamicList {
      */
     _setData(data) {
         /** @type {import("./group").Group[]} */
-        this.groups = data.groups.map((g) => this._createGroupDatapoint(g));
+        this.groups = (data.groups || []).map((g) => this._createGroupDatapoint(g));
         this.count = data.length;
         this._selectDomain(this.isDomainSelected);
     }

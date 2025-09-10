@@ -18,7 +18,7 @@ export class DynamicRecordList extends DynamicList {
 
     _setData(data) {
         /** @type {RelationalRecord[]} */
-        this.records = data.records.map((r) => this._createRecordDatapoint(r));
+        this.records = (data.records || []).map((r) => this._createRecordDatapoint(r));
         this._updateCount(data);
         this._selectDomain(this.isDomainSelected);
     }
