@@ -68,12 +68,25 @@ class MailScheduledMessage(models.Model):
                     'mail_attachments_widget': payload_attachments_widget + manual_attachments_widget_data,
                 }
 
-            # The generate and send invoice logic (including any EDI sending methods) with extra manual attachment if any
-            attachments = self.env['account.move.send']._generate_and_send_invoices(
-                move_id,
-                payload.get('allow_fallback_pdf'),
-                **sending_settings,
-            )
+            try:
+                # The generate and send invoice logic (including any EDI sending methods) with extra manual attachment if any
+                attachments = self.env['account.move.send']._generate_and_send_invoices(
+                    move_id,
+                    sending_settings.get('allow_fallback_pdf'),
+                    **sending_settings,
+                )
+            except UserError as e:
+                if raise_exception:
+                    raise
+                move_id.message_post(
+                    body=Markup("<p>%s</p><p>%s</p>") % (
+                        _('The scheduled sending could not be processed.'),
+                        _('%s', self.env['account.move.send']._format_error_html(str(e))),
+                    ),
+                )
+                scheduled_message.unlink()
+                continue
+
             if attachments and scheduled_message.from_account_move_send and scheduled_message.is_note:
                 move_id._message_log(
                     subject=scheduled_message.subject,

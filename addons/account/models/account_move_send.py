@@ -657,6 +657,15 @@ class AccountMoveSend(models.AbstractModel):
         return
 
     @api.model
+    def _process_invoice_data_errors_before_documents_generation(self, invoice, invoices_data):
+        """ TO OVERRIDE - Hook allowing to add errors(mainly user errors) for the invoice passed as parameter before the
+        invoice documents generation.
+        :param invoice:         An account.move record.
+        :param invoices_data:   The collected data for invoices so far.
+        """
+        return
+
+    @api.model
     def _generate_invoice_documents(self, invoices_data, allow_fallback_pdf=False):
         """ Generate the invoice PDF and electronic documents.
         :param invoices_data:   The collected data for invoices so far.
@@ -773,10 +782,19 @@ class AccountMoveSend(models.AbstractModel):
             for move in moves
         }
 
+        # Process the collected move data before generating the documents.
+        for move, move_data in moves_data.items():
+            self._process_invoice_data_errors_before_documents_generation(move, move_data)
+
+        # Manage errors before invoice document generation.
+        errors = {move: move_data for move, move_data in moves_data.items() if move_data.get('error')}
+        if errors:
+            self._hook_if_errors(errors, allow_raising=not from_cron and not allow_fallback_pdf and allow_raising)
+
         # Generate all invoice documents (PDF and electronic documents if relevant).
         self._generate_invoice_documents(moves_data, allow_fallback_pdf=allow_fallback_pdf)
 
-        # Manage errors.
+        # Manage errors after invoice document generation.
         errors = {move: move_data for move, move_data in moves_data.items() if move_data.get('error')}
         if errors:
             self._hook_if_errors(errors, allow_raising=not from_cron and not allow_fallback_pdf and allow_raising)
