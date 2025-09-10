@@ -2,6 +2,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 import hashlib
+import re
 from collections import OrderedDict
 from werkzeug.urls import url_quote
 from markupsafe import Markup
@@ -66,9 +67,7 @@ class IrQwebFieldImage(models.AbstractModel):
             return None, None
 
         # Delete the number (size) at the end of the field name
-        tmp_field_name = field_name.split('_')
-        tmp_field_name.pop(-1)
-        tmp_field_name = '_'.join(tmp_field_name)
+        tmp_field_name = re.sub(r'_\d+$', '', field_name)
 
         # get maximum size of the image
         max_size = "1920"
@@ -81,6 +80,8 @@ class IrQwebFieldImage(models.AbstractModel):
             max_size = "1920"
         screen_image_size_ratio = 1920 / int(max_size)
 
+        use_raw_data = options.get('qweb_img_raw_data', False)
+
         for s in size_list:
             if int(s) > int(max_size):
                 break
@@ -90,12 +91,15 @@ class IrQwebFieldImage(models.AbstractModel):
             # Check if this size of the image exists
             if not hasattr(record, preview_image):
                 continue
-            if record[preview_image] is None:
+            value = record[preview_image]
+            if not value:
                 continue
 
-            options['preview_image'] = preview_image
-
-            src = self._get_src_urls(record, field_name, options)[0]
+            preview_options = dict(options, preview_image=preview_image)
+            if use_raw_data:
+                src = self._get_src_data_b64(value, preview_options)
+            else:
+                src = self._get_src_urls(record, field_name, preview_options)[0]
 
             if int(s) < int(max_size):
                 srcset.append("%s %sw" % (src, s))

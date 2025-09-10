@@ -4,6 +4,7 @@ import {
     backgroundImagePartsToCss,
     getImageSrc,
 } from "@html_editor/utils/image";
+import { loadImage } from "@html_editor/utils/image_processing";
 import { rpc } from "@web/core/network/rpc";
 
 /**
@@ -130,43 +131,18 @@ export class ImageSavePlugin extends Plugin {
         // it was modified previously, as the other modified image may be used
         // elsewhere if the snippet was duplicated or was saved as a custom one.
         let altData = undefined;
+        let altImages = undefined;
         const isImageField = !!el.closest("[data-oe-type=image]");
+
+        const image = document.createElement("img");
+        image.src = getImageSrc(el);
+        const loadedImgEl = await loadImage(image.src);
+        const maxSize = loadedImgEl.width;
         if (el.dataset.mimetype === "image/webp" && isImageField) {
             // Generate alternate sizes and format for reports.
-            altData = {};
-            const image = document.createElement("img");
-            image.src = getImageSrc(el);
-            await new Promise((resolve) => image.addEventListener("load", resolve));
-            const originalSize = Math.max(image.width, image.height);
-            const smallerSizes = [1024, 512, 256, 128].filter((size) => size < originalSize);
-            for (const size of [originalSize, ...smallerSizes]) {
-                const ratio = size / originalSize;
-                const canvas = document.createElement("canvas");
-                canvas.width = image.width * ratio;
-                canvas.height = image.height * ratio;
-                const ctx = canvas.getContext("2d");
-                ctx.fillStyle = "rgb(255, 255, 255)";
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-                ctx.drawImage(
-                    image,
-                    0,
-                    0,
-                    image.width,
-                    image.height,
-                    0,
-                    0,
-                    canvas.width,
-                    canvas.height
-                );
-                altData[size] = {
-                    "image/jpeg": canvas.toDataURL("image/jpeg", 0.75).split(",")[1],
-                };
-                if (size !== originalSize) {
-                    altData[size]["image/webp"] = canvas
-                        .toDataURL("image/webp", 0.75)
-                        .split(",")[1];
-                }
-            }
+            altData = this.generateMultipleSizes(image, Math.max(image.width, image.height));
+        } else {
+            altImages = this.generateMultipleSizes(image, maxSize);
         }
         const newAttachmentSrc = await rpc(
             `/html_editor/modify_image/${encodeURIComponent(el.dataset.originalId)}`,
@@ -175,12 +151,50 @@ export class ImageSavePlugin extends Plugin {
                 res_id: parseInt(resId),
                 data: getImageSrc(el).split(",")[1],
                 alt_data: altData,
+                alt_images: altImages,
                 mimetype: isBackground
                     ? el.dataset.mimetype
                     : el.getAttribute("src").split(":")[1].split(";")[0],
                 name: el.dataset.fileName ? el.dataset.fileName : null,
             }
         );
+
+        let srcset = [];
+        let sizes = [];
+        if (altImages) {
+            const screenImageSizeRatio = 1920 / maxSize;
+            for (const size in altImages) {
+                if (size === maxSize) {
+                    continue;
+                }
+                if (altImages[size]["image/webp"]) {
+                    altImages[size]["url"] = await rpc(
+                        `/html_editor/modify_image/${encodeURIComponent(el.dataset.originalId)}`,
+                        {
+                            res_model: resModel,
+                            res_id: parseInt(resId),
+                            data: altImages[size]["image/webp"],
+                            alt_data: altData,
+                            mimetype: isBackground
+                                ? el.dataset.mimetype
+                                : el.getAttribute("src").split(":")[1].split(";")[0],
+                            name: el.dataset.fileName ? el.dataset.fileName : null,
+                        }
+                    );
+                    if (altImages[size]["url"]) {
+                        srcset.push(`${altImages[size]["url"]} ${size}w`);
+                        sizes.push(
+                            `(max-width: ${Math.round(size * screenImageSizeRatio)}px) ${size}px`
+                        );
+                    }
+                }
+            }
+            srcset.push(`${newAttachmentSrc} ${maxSize}w`);
+            sizes.push(`${maxSize}px`);
+        }
+        srcset = srcset.join(", ");
+        sizes = sizes.join(", ");
+
         el.classList.remove("o_modified_image_to_save");
         if (isBackground) {
             const parts = backgroundImageCssToParts(el.style["background-image"]);
@@ -189,7 +203,41 @@ export class ImageSavePlugin extends Plugin {
             el.style["background-image"] = combined;
         } else {
             el.setAttribute("src", newAttachmentSrc);
+            el.setAttribute("srcset", srcset);
+            el.setAttribute("sizes", sizes);
         }
+    }
+
+    generateMultipleSizes(image, originalSize) {
+        const altData = {};
+        const smallerSizes = [1024, 512, 256, 128].filter((size) => size < originalSize);
+        for (const size of [originalSize, ...smallerSizes]) {
+            const ratio = size / originalSize;
+            const canvas = document.createElement("canvas");
+            canvas.width = image.width * ratio;
+            canvas.height = image.height * ratio;
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "rgb(255, 255, 255)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(
+                image,
+                0,
+                0,
+                image.width,
+                image.height,
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
+            altData[size] = {
+                "image/jpeg": canvas.toDataURL("image/jpeg", 0.75).split(",")[1],
+            };
+            if (size !== originalSize) {
+                altData[size]["image/webp"] = canvas.toDataURL("image/webp", 0.75).split(",")[1];
+            }
+        }
+        return altData;
     }
 
     getRecordInfo(editableEl = null) {
