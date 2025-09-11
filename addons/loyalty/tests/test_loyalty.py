@@ -310,3 +310,19 @@ class TestLoyalty(TransactionCase):
             "Free Product - [Test Product, Test Product 2]",
             "Reward description for reward with tag should be 'Free Product - [Test Product, Test Product 2]'"
         )
+
+    def test_prevent_duplicate_rule_code_archived_program(self):
+        """Ensure duplicate loyalty rule codes are disallowed even if the existing program is archived."""
+        def create_program_with_code(code):
+            return self.env['loyalty.program'].create({
+                'name': 'Discount delivery',
+                'program_type': 'promo_code',
+                'rule_ids': [Command.create({
+                    'code': code,
+                    'minimum_amount': 0,
+                })],
+            })
+        program = create_program_with_code("FREE")
+        program.action_archive()
+        with self.assertRaises(ValidationError):
+            create_program_with_code("FREE")
