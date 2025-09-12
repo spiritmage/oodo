@@ -181,7 +181,7 @@ test("open the media dialog to toggle the image background but do not choose an 
 });
 
 test("remove the background image of a snippet", async () => {
-    const { waitDomUpdated } = await setupWebsiteBuilder(`
+    const { waitSidebarUpdated } = await setupWebsiteBuilder(`
         <section style="background-image: url('/web/image/123/transparent.png'); width: 500px; height:500px">
             <div class="o_we_shape o_web_editor_Connections_01">
                 AAAA
@@ -190,7 +190,7 @@ test("remove the background image of a snippet", async () => {
     await contains(":iframe section").click();
     expect(":iframe section").toHaveStyle("backgroundImage");
     await contains("[data-action-id='toggleBgImage']").click();
-    await waitDomUpdated();
+    await waitSidebarUpdated();
     expect(":iframe section").not.toHaveStyle("backgroundImage", { inline: true });
 });
 

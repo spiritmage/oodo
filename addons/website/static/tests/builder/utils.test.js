@@ -1,6 +1,6 @@
 import { BaseOptionComponent, useDomState } from "@html_builder/core/utils";
 import { describe, expect, test } from "@odoo/hoot";
-import { animationFrame, delay } from "@odoo/hoot-dom";
+import { animationFrame, Deferred, delay } from "@odoo/hoot-dom";
 import { xml } from "@odoo/owl";
 import { contains } from "@web/../tests/web_test_helpers";
 import {
@@ -63,6 +63,7 @@ describe("useDomState", () => {
 describe("waitSidebarUpdated", () => {
     test("wait for the operations to end, the async useDomState to be updated, and the new component with async useDomState to be mounted", async () => {
         const delayAmount = 42;
+        let deferred;
         addActionOption({
             testAction: class extends BuilderAction {
                 static id = "testAction";
@@ -71,6 +72,7 @@ describe("waitSidebarUpdated", () => {
                 }
                 async apply({ editingElement, value }) {
                     await delay(delayAmount);
+                    await deferred;
                     editingElement.dataset.value = value;
                 }
             },
@@ -85,6 +87,7 @@ describe("waitSidebarUpdated", () => {
                 super.setup();
                 this.state = useDomState(async (el) => {
                     await delay(delayAmount);
+                    await deferred;
                     return { value: el.dataset.value };
                 });
             }
@@ -109,10 +112,8 @@ describe("waitSidebarUpdated", () => {
                 super.setup();
                 this.state = useDomState(async (el) => {
                     await delay(delayAmount);
-                    return {
-                        value: el.dataset.value,
-                        showOther: el.dataset.value === "c",
-                    };
+                    await deferred;
+                    return { value: el.dataset.value, showOther: el.dataset.value === "c" };
                 });
             }
         }
@@ -124,23 +125,29 @@ describe("waitSidebarUpdated", () => {
             `<div class="test" data-value="a">a</div>`
         );
 
+        deferred = new Deferred();
         await contains(":iframe div.test").click();
         expect(".test-value-parent").toHaveCount(0);
+        deferred.resolve();
 
         await waitSidebarUpdated();
         expect(".test-value-parent").toHaveText("a");
 
+        deferred = new Deferred();
         await contains(".test-button-1 button").click();
         expect(".test-value-parent").toHaveText("a");
         expect(".test-button-3").toHaveCount(0);
+        deferred.resolve();
 
         await waitSidebarUpdated();
         expect(".test-value-parent").toHaveText("b");
         expect(".test-value-sub").toHaveCount(0);
 
+        deferred = new Deferred();
         await contains(".test-button-2 button").click();
         expect(".test-value-parent").toHaveText("b");
         expect(".test-value-sub").toHaveCount(0);
+        deferred.resolve();
 
         await waitSidebarUpdated();
         expect(".test-value-parent").toHaveText("c");
