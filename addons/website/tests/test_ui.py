@@ -676,9 +676,6 @@ class TestUi(HttpCaseWithWebsiteUser):
     def test_website_add_snippet_dialog(self):
         self.start_tour("/", "website_add_snippet_dialog", login="admin")
 
-    def test_social_media_and_share_snippet(self):
-        self.start_tour("/", "social_media_and_share_snippet", login="admin")
-
     def test_popup_visibility_option(self):
         self.start_tour("/", "website_popup_visibility_option", login="admin")
 

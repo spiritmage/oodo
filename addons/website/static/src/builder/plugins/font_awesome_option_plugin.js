@@ -11,8 +11,6 @@ class FontAwesomeOptionPlugin extends Plugin {
     resources = {
         builder_options: [
             withSequence(FONT_AWESOME, {
-                // converted to option component to handle rendering of
-                // options based on the context(social media and share icons).
                 OptionComponent: FontAwesomeOptionComponent,
                 selector: "span.fa, i.fa",
                 exclude: "[data-oe-xpath]",
@@ -39,8 +37,7 @@ export class FontAwesomeOptionComponent extends BaseOptionComponent {
         super.setup();
         this.state = useDomState((editingElement) => {
             const hasRestrictedClass =
-                editingElement.parentElement.parentElement.classList.contains("s_social_media") ||
-                editingElement.parentElement.parentElement.classList.contains("s_share");
+                editingElement.closest(".s_social_media") || editingElement.closest(".s_share");
             return {
                 showBackground: !hasRestrictedClass,
                 showBorder: !hasRestrictedClass,
