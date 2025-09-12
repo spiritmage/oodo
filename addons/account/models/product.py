@@ -59,6 +59,21 @@ class ProductTemplate(models.Model):
         help="Tags to be set on the base and tax journal items created for this product.")
     fiscal_country_codes = fields.Char(compute='_compute_fiscal_country_codes')
 
+    def _read_group_raw(self, domain, fields, groupby, offset=0, limit=None, orderby=False, lazy=True):
+        res = super()._read_group_raw(domain, fields, groupby, offset, limit, orderby, lazy)
+        if "taxes_id" in groupby:
+            filtered = []
+            for r in res:
+                tax_val = r.get("taxes_id")
+                if not tax_val:
+                    filtered.append(r)
+                else:
+                    tax_id = tax_val[0]
+                    if self.env["account.tax"].browse(tax_id).active:
+                        filtered.append(r)
+            res = filtered
+        return res
+
     def _get_product_accounts(self):
         return {
             'income': self.property_account_income_id or self.categ_id.property_account_income_categ_id,
