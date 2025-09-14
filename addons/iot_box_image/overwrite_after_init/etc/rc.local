@@ -37,6 +37,19 @@ cd /home/pi/odoo
 localbranch=$(sudo -u odoo git symbolic-ref -q --short HEAD)
 localremote=$(sudo -u odoo git config branch.$localbranch.remote)
 
+<<<<<<< 7170f1418cd2d2803e3bd7a054be7edff86e8177
+||||||| b91ada595dd6aa1c75c317547b26c3c7d3c135ea
+# Enter write mode
+mount -o remount,rw /
+mount -o remount,rw /root_bypass_ramdisks
+
+=======
+# Enter write mode
+mount -o remount,rw /
+mount -o remount,rw /root_bypass_ramdisks
+
+sudo -u odoo rm -f /home/pi/odoo/.git/shallow.lock
+>>>>>>> a0f8aa528f23a175ad3826ffd2b7030f94356dd5
 sudo -u odoo git remote set-url "${localremote}" "https://github.com/odoo/odoo.git"
 
 sudo -u odoo GIT_SSL_NO_VERIFY=1 git fetch "${localremote}" "${localbranch}" --depth=1

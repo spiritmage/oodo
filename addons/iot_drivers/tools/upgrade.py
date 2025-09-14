@@ -8,6 +8,13 @@ from odoo.addons.iot_drivers.tools.helpers import (
     path_file,
     require_db,
     toggleable,
+<<<<<<< 7170f1418cd2d2803e3bd7a054be7edff86e8177
+||||||| b91ada595dd6aa1c75c317547b26c3c7d3c135ea
+    writable,
+=======
+    unlink_file,
+    writable,
+>>>>>>> a0f8aa528f23a175ad3826ffd2b7030f94356dd5
 )
 from odoo.addons.iot_drivers.tools.system import rpi_only, IS_RPI, IS_TEST
 
@@ -88,9 +95,22 @@ def check_git_branch(server_url=None):
         _logger.info("IoT Box git branch: %s / Associated Odoo db's git branch: %s", local_branch, db_branch)
 
         if db_branch != local_branch:
+<<<<<<< 7170f1418cd2d2803e3bd7a054be7edff86e8177
             # Repository updates
             checkout(db_branch)
             update_requirements()
+||||||| b91ada595dd6aa1c75c317547b26c3c7d3c135ea
+            with writable():
+                # Repository updates
+                checkout(db_branch)
+                update_requirements()
+=======
+            unlink_file("odoo/.git/shallow.lock")  # In case of previous crash/power-off, clean old lockfile
+            with writable():
+                # Repository updates
+                checkout(db_branch)
+                update_requirements()
+>>>>>>> a0f8aa528f23a175ad3826ffd2b7030f94356dd5
 
             # System updates
             update_packages()
