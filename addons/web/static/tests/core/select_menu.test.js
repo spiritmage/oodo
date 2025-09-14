@@ -1290,3 +1290,36 @@ test("In the BottomSheet, a 'Clear' button is present", async () => {
     await contains(".o_select_menu_menu .o_clear_button").click();
     expect.verifySteps(["Cleared"]);
 });
+
+test("Ensure items are properly sorted", async () => {
+    class MyParent extends Component {
+        static props = ["*"];
+        static components = { SelectMenu };
+        static template = xml`
+            <SelectMenu
+                groups="state.groups"
+                choices="state.choices"
+            />
+        `;
+
+        setup() {
+            this.state = useState({
+                choices: [{ label: "Hello", value: "hello" }],
+                groups: [
+                    {
+                        label: "Group A",
+                        choices: [{ label: "World", value: "world" }],
+                    },
+                ],
+            });
+        }
+    }
+
+    await mountSingleApp(MyParent);
+    await click(".o_select_menu_toggler");
+    await animationFrame();
+
+    expect(".o_select_menu_item:nth-child(2)").toHaveText("Hello");
+    expect(".o_select_menu_group:nth-child(3)").toHaveText("Group A");
+    expect(".o_select_menu_item:nth-child(4)").toHaveText("World");
+});
