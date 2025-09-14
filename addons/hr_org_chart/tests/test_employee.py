@@ -119,3 +119,44 @@ class TestEmployee(TestHrCommon):
         self.assertEqual(len(result), 2)
         self.assertIn(get_expected_dict(self.employee_pierre), result)
         self.assertIn(get_expected_dict(self.employee_georges), result)
+
+    def test_cycles_hierarchy_read(self):
+        HrEmployee = self.env['hr.employee']
+        employees = self.employee_georges + self.employee_paul + self.employee_pierre
+        specification = {'id': {}}
+
+        def get_expected_dict(employee):
+            return {
+                'id': employee.id,
+            }
+        # no cycle is created yet
+        result = HrEmployee.cycles_in_hierarchy_read(specification, 'parent_id')
+        for emp in employees:
+            self.assertNotIn(get_expected_dict(emp), result)
+
+        # a cycle is created between Georges and Paul, Pierre is not in a cycle
+        self.employee_georges.parent_id = self.employee_paul
+        self.employee_paul.parent_id = self.employee_georges
+        result = HrEmployee.cycles_in_hierarchy_read(specification, 'parent_id')
+        self.assertNotIn(get_expected_dict(self.employee_pierre), result)
+        self.assertIn(get_expected_dict(self.employee_georges), result)
+        self.assertIn(get_expected_dict(self.employee_paul), result)
+
+        # Pierre is in an indirect cycle with Georges and Paul who are already in a cycle
+        self.employee_pierre.parent_id = self.employee_georges
+        result = HrEmployee.cycles_in_hierarchy_read(specification, 'parent_id')
+        for emp in employees:
+            self.assertIn(get_expected_dict(emp), result)
+
+        # one cycle is created between Pierre and himself, Georges and Paul are in cycle too
+        self.employee_pierre.parent_id = self.employee_pierre
+        result = HrEmployee.cycles_in_hierarchy_read(specification, 'parent_id')
+        for emp in employees:
+            self.assertIn(get_expected_dict(emp), result)
+
+        # one direct cycle is created between all three employees
+        self.employee_georges.parent_id = self.employee_pierre
+        self.employee_pierre.parent_id = self.employee_paul
+        result = HrEmployee.cycles_in_hierarchy_read(specification, 'parent_id')
+        for emp in employees:
+            self.assertIn(get_expected_dict(emp), result)
