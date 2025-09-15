@@ -206,4 +206,26 @@ describe("pos.order", () => {
         order.preset_time = "2025-08-11 14:00:00";
         expect(order.presetRequirementsFilled).toBe(true);
     });
+
+    test("getOrderData", async () => {
+        const store = await setupPosEnv();
+        const order = await getFilledOrder(store);
+        const orderData = order.getOrderData();
+        expect(orderData).toEqual({
+            reprint: false,
+            pos_reference: "1001",
+            config_name: "Hoot",
+            time: "10:30",
+            tracking_number: "1001",
+            preset_time: false,
+            preset_name: "In",
+            employee_name: "Administrator",
+            internal_note: "",
+            general_customer_note: "",
+            changes: {
+                title: "",
+                data: [],
+            },
+        });
+    });
 });
