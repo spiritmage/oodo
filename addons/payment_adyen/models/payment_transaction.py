@@ -304,6 +304,10 @@ class PaymentTransaction(models.Model):
         if self.provider_code != 'adyen':
             return super()._extract_amount_data(payment_data)
 
+        # Redirection payment does not have amount or currency in payment_data
+        if payment_data.get('action',{}).get('type') == 'redirect':
+            return None
+
         amount_data = payment_data.get('amount', {})
         amount = payment_utils.to_major_currency_units(
             amount_data.get('value', 0),
