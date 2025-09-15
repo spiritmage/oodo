@@ -74,6 +74,10 @@ class AssetsBundle(object):
             for url in external_assets
             if (css and url.rpartition('.')[2] in STYLE_EXTENSIONS) or (js and url.rpartition('.')[2] in SCRIPT_EXTENSIONS)
         ]
+        self.link_extra_context = {}
+        for context_key in self.assets_params.get('link_context_keys', []):
+            if context_key in self.assets_params:
+                self.link_extra_context[context_key] = self.assets_params.get(context_key)
         css_urls = None
 
         # asset-wide html "media" attribute
@@ -94,7 +98,7 @@ class AssetsBundle(object):
                     for bin in self.binaries:
                         definition_bundles[bin.definition_bundle].append(bin)
                     for definition_bundle, bins in definition_bundles.items():
-                        links = self.env['ir.qweb']._get_asset_links(definition_bundle, binary=True)
+                        links = self.env['ir.qweb'].with_context(**self.link_extra_context)._get_asset_links(definition_bundle, binary=True)
                         for link, bin in zip(links, bins):
                             rel_name = bin.name
                             if bin.name.startswith(web_dir + '/'):
