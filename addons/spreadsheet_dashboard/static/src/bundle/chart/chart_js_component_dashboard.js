@@ -42,7 +42,8 @@ patch(components.ChartJsComponent.prototype, {
     hasChartDataChanged() {
         return !deepEquals(
             this.currentRuntime.chartJsConfig.data,
-            this.chartRuntime.chartJsConfig.data
+            this.chartRuntime.chartJsConfig.data,
+            "ignoreFunctions"
         );
     },
     enableAnimationInChartData(chartData) {
