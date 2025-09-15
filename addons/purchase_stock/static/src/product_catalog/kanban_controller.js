@@ -42,13 +42,11 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
         /** Computes and reloads suggestion using what the user sees (searchModel domain)
          * ie. all products suggested_qty computed but only the ones in search domain displayed */
         this._kanbanReload = async (reload = true) => {
-            this.env.model.config.domain = this.env.searchModel.domain;
-            this.env.model.config.context = this._getCatalogContext();
-            if (this.state.suggestToggle.isOn) {
-                await this._computeTotalEstimatedPrice();
-            }
             if (reload) {
-                await this.env.model.root.load(); // Reload the Kanban with ctx and domain
+                this.env.searchModel.searchPanelInfo.shouldReload = true; // Need to reload categories if new value change available cat
+                this.env.searchModel.globalContext = this._getCatalogContext();
+                this.env.searchModel._notify(); // Reload the Kanban with ctx and domain
+                this.env.searchModel.searchPanelInfo.shouldReload = false;
             }
         };
 
@@ -163,19 +161,29 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
      * @return {boolean} returns true if we toggled a filter and false if we didn't
      */
     _toggleFilters(filterNames, turnOn) {
-        let anyToggled = false;
         const sm = this.env.searchModel;
-        for (const filterName of filterNames) {
-            const inTheOrderFilter = Object.values(sm.searchItems).find(
-                (searchItem) => searchItem.name === filterName
-            );
-            const isFilterOn = sm.query.some((f) => f.searchItemId === inTheOrderFilter.id);
-            if ((turnOn && !isFilterOn) || (!turnOn && isFilterOn)) {
-                sm.toggleSearchItem(inTheOrderFilter.id);
-                anyToggled = true;
+        sm.globalContext = this._getCatalogContext(); // so compute (suggested_qty) has context
+
+        const searchFilters = new Map(Object.values(sm.searchItems).map((i) => [i.name, i]));
+        const activeFilters = new Set(sm.query.map((q) => q.searchItemId));
+
+        const toToggle = [];
+        for (const name of filterNames) {
+            const item = searchFilters.get(name);
+            const isOn = activeFilters.has(item.id);
+            if ((turnOn && !isOn) || (!turnOn && isOn)) {
+                toToggle.push(item.id);
             }
         }
-        return anyToggled;
+
+        for (let i = 0; i < toToggle.length; i++) {
+            const isLast = i === toToggle.length - 1;
+            sm.blockNotification = !isLast;
+            sm.toggleSearchItem(toToggle[i]);
+        }
+
+        const anyToggle = toToggle.length === 0 ? false : true;
+        return anyToggle;
     }
 
     /**

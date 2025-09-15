@@ -31,6 +31,7 @@ export class ProductCatalogKanbanController extends KanbanController {
         return ["state"];
     }
 
+    // TODO see if I can refactor into add from catalog
     async setOrderStateInfo() {
         const orderData = await this.orm.searchRead(
             this.orderResModel, [["id", "=", this.orderId]], this.stateFiels
