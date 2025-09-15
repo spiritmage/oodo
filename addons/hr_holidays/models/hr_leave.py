@@ -261,7 +261,8 @@ class HrLeave(models.Model):
                 and leave.employee_id
                 and leave.request_date_from
                 and leave.request_date_to
-                and calendar):
+                and calendar
+                and leave.request_hour_from == leave.request_hour_to):
                 continue
 
             hour_from, hour_to = leave._get_hour_from_to(leave.request_date_from, leave.request_date_to)
