@@ -33,6 +33,10 @@ div#total {
         th:last-child, td:last-child {
             padding-right: 0;
         }
+
+        span[name="price_subtotal_section"] {
+            padding-right: map-get($spacers, 1);
+        }
     }
 
     .o_total_table:not(.o_ignore_layout_styling),
@@ -74,8 +78,19 @@ div#total {
         }
 
         tbody tr {
-            &:first-child, &.o_line_section {
-                border-top: $border-width solid $gray-400;
+            &:first-child {
+                border-top: $border-width solid $gray-600;
+            }
+
+            &.o_line_section {
+                border-top: $border-width solid $gray-300;
+                & td {
+                    background-color: rgba($gray-300, .6);
+                }
+            }
+
+            &.o_line_subsection td {
+                background-color: rgba($gray-200, .8);
             }
 
             &:last-child {

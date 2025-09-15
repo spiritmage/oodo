@@ -125,6 +125,18 @@ li.oe-nested {
     margin-bottom: 0;
 }
 
+.o_line_section, .o_line_subsection {
+    border-bottom: $border-width solid $o-gray-400 !important;
+}
+
+.o_line_section td {
+    background-color: $gray-200 !important;
+}
+
+.o_line_subsection td {
+    background-color: $gray-100 !important;
+}
+
 div[name=comment] p, div[name=address] p {
     // wkhtmltopdf trims margin top/bottom which would extend a flex
     // container's height. This rule cut the address block's p margins to replicate in html.
