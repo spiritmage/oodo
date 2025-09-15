@@ -1,5 +1,5 @@
 import { expect, test } from "@odoo/hoot";
-import { queryAllTexts } from "@odoo/hoot-dom";
+import { animationFrame, Deferred, queryAllTexts } from "@odoo/hoot-dom";
 import { runAllTimers } from "@odoo/hoot-mock";
 import {
     clickSave,
@@ -73,6 +73,43 @@ test("Many2ManyCheckBoxesField", async () => {
     expect("div.o_field_widget div.form-check input:eq(1)").toBeChecked();
 
     expect.verifySteps(["web_save", "web_save"]);
+});
+
+test("[Lazy] Many2ManyCheckBoxesField", async () => {
+    const def = new Deferred();
+    onRpc("name_search", async () => {
+        await def;
+    });
+    Partner._records[0].timmy = [12];
+    await mountView({
+        type: "form",
+        resModel: "partner",
+        resId: 1,
+        arch: `
+            <form>
+                <group>
+                    <field name="timmy" widget="many2many_checkboxes" />
+                </group>
+            </form>`,
+    });
+
+    expect("div.o_field_widget div.form-check").toHaveCount(1);
+    expect(queryAllTexts("div.o_field_widget div.form-check")).toEqual(["gold"]);
+
+    expect("div.o_field_widget div.form-check input:eq(0)").toBeChecked();
+
+    expect("div.o_field_widget div.form-check input:disabled").toHaveCount(0);
+
+    def.resolve();
+    await animationFrame();
+
+    expect("div.o_field_widget div.form-check").toHaveCount(2);
+    expect(queryAllTexts("div.o_field_widget div.form-check")).toEqual(["gold", "silver"]);
+
+    expect("div.o_field_widget div.form-check input:eq(0)").toBeChecked();
+    expect("div.o_field_widget div.form-check input:eq(1)").not.toBeChecked();
+
+    expect("div.o_field_widget div.form-check input:disabled").toHaveCount(0);
 });
 
 test("Many2ManyCheckBoxesField (readonly)", async () => {
