@@ -110,7 +110,6 @@
             'mass_mailing/static/src/builder/snippet_viewer/*.scss',
         ],
         'mass_mailing.mailing_assets': [
-            'mass_mailing/static/src/scss/mailing_portal.scss',
             'mass_mailing/static/src/interactions/subscribe.js',
             'mass_mailing/static/src/xml/mailing_portal_subscription_blocklist.xml',
             'mass_mailing/static/src/xml/mailing_portal_subscription_feedback.xml',
@@ -136,6 +135,7 @@
         ],
         'web.assets_frontend': [
             'mass_mailing/static/src/js/tours/**/*',
+            'mass_mailing/static/src/scss/mailing_portal.scss',
         ],
         'web.assets_tests': [
             'html_editor/static/tests/_helpers/selection.js',
