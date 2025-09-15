@@ -527,6 +527,8 @@ class Survey(http.Controller):
 
         if answer_sudo.state == 'done':
             return {}, {'error': 'unauthorized'}
+        if survey_sudo.session_question_closed:
+            return {}, {'error': 'validation', 'fields': {survey_sudo.session_question_id.id: _('Too late for answering this question.')}}
 
         questions, page_or_question_id = survey_sudo._get_survey_questions(answer=answer_sudo,
                                                                            page_id=post.get('page_id'),
