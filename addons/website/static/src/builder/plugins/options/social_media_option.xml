@@ -20,11 +20,14 @@
     </BuilderRow>
 
     <BuilderRow label.translate="Size">
-        <BuilderSelect applyTo="'.fa'">
-            <BuilderSelectItem classAction="''">Small</BuilderSelectItem>
-            <BuilderSelectItem classAction="'fa-2x'">Medium</BuilderSelectItem>
-            <BuilderSelectItem classAction="'fa-3x'">Big</BuilderSelectItem>
-        </BuilderSelect>
+        <BuilderRange
+            applyTo="'.fa'"
+            styleAction="{ mainParam: '--s-social-media-icon-size', extraClass: 'o_sm_custom_size' }"
+            unit="'px'"
+            min="40"
+            max="100"
+            step="2"
+            displayRangeValue="true"/>
     </BuilderRow>
 
     <BuilderRow label.translate="Color">
