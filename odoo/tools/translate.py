@@ -187,7 +187,7 @@ def translate_xml_node(node, callback, parse, serialize):
             isinstance(node, SKIPPED_ELEMENT_TYPES)
             or node.tag in SKIPPED_ELEMENTS
             or node.get('t-translation', "").strip() == "off"
-            or node.tag == 'attribute' and node.get('name') not in ('value', 'text') and not is_translatable_attrib(node.get('name'))
+            or node.tag == 'attribute' and node.get('name') and node.get('name') not in ('value', 'text') and not is_translatable_attrib(node.get('name'))
             or node.getparent() is None and avoid_pattern.match(node.text or "")
         ):
             return
