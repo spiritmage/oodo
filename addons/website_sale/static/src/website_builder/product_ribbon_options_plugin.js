@@ -194,7 +194,29 @@ class ProductsRibbonOptionPlugin extends Plugin {
             );
         }
 
-        return Promise.all(promises);
+        const res = Promise.all(promises);
+        if(res){
+            for(const ribbonId in ribbonTemplates) {
+                const validRibbonId = currentIds.includes(parseInt(ribbonId)) ? parseInt(ribbonId) : false;
+                if(validRibbonId){
+                    let ribbonIndex = this.ribbons.findIndex(ribbon => ribbon.id === validRibbonId);
+                    if(ribbonIndex !== -1) {
+                        this.ribbons[ribbonIndex].id = localToServer[validRibbonId]?.id
+                    }
+                    ribbonIndex = this.productTemplatesRibbons.findIndex(ribbon => ribbon.ribbonId === validRibbonId);
+                    if(ribbonIndex !== -1) {
+                        this.productTemplatesRibbons.splice(ribbonIndex, 1)
+                    }
+                    this.editable.querySelectorAll(`[data-ribbon-id="${ribbonId}"]`).forEach(ribbonElement => {
+                        ribbonElement.dataset.ribbonId = localToServer[validRibbonId]?.id;
+                    })
+                    this.ribbonsObject[localToServer[validRibbonId]?.id] = this.ribbonsObject[validRibbonId];
+                    delete this.ribbonsObject[validRibbonId];
+                    this.originalRibbons = JSON.parse(JSON.stringify(this.ribbonsObject));
+                }
+            }
+        }
+        return res;
     }
 
     /**
