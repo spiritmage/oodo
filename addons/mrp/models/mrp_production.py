@@ -2954,7 +2954,11 @@ class MrpProduction(models.Model):
         return self.env['product.product'].browse(product_id).standard_price
 
     def _get_product_catalog_domain(self):
-        return expression.AND([super()._get_product_catalog_domain(), [('id', '!=', self.product_id.id)]])
+        return expression.AND([
+            super()._get_product_catalog_domain(),
+            [('id', '!=', self.product_id.id)],
+            [('type', '=', 'consu')],
+        ])
 
     def _update_catalog_line_quantity(self, line, quantity, **kwargs):
         line.product_uom_qty = quantity
