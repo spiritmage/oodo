@@ -976,6 +976,16 @@ class TestCRMLead(TestCrmCommon):
         self.assertEqual(lead.mobile, self.test_phone_data[2])
         self.assertFalse(lead.phone_sanitized)
 
+    @users('user_sales_manager')
+    def test_duplicate_lead_without_salesperson(self):
+        """
+        Test the assignment date when duplicating a lead that has no salesperson.
+        """
+        self.lead_1.user_id = False
+        lead_copy = self.lead_1.copy()
+        self.assertFalse(lead_copy.user_id)
+        self.assertFalse(lead_copy.date_open)
+
 
 @tagged('lead_internals')
 class TestLeadFormTools(FormatAddressCase):
