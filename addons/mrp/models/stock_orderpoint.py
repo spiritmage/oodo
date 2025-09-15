@@ -100,7 +100,7 @@ class StockWarehouseOrderpoint(models.Model):
     @api.depends('effective_route_id', 'bom_id', 'rule_ids', 'product_id.bom_ids')
     def _compute_effective_bom_id(self):
         for orderpoint in self:
-            orderpoint.effective_bom_id = orderpoint.bom_id if orderpoint.bom_id else orderpoint._get_default_bom()
+            orderpoint.effective_bom_id = orderpoint.bom_id if orderpoint.bom_id else orderpoint.effective_route_id.rules._get_matching_bom(self.product_id, self.company_id, {})
 
     def _search_effective_bom_id(self, operator, value):
         boms = self.env['mrp.bom'].search([('id', operator, value)])
