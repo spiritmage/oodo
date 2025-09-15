@@ -171,63 +171,55 @@
             </BuilderSelect>
         </BuilderRow>
 
-        <BuilderRow label.translate="Background" level="1">
-            <BuilderColorPicker
-                enabledTabs="['theme', 'custom', 'gradient']"
-                preview="false"
-                defaultColor="''"
-                action="'customizeWebsiteColor'"
-                actionParam="{
-                    mainParam: 'menu-custom',
-                    gradientColor: 'menu-gradient',
-                    combinationColor: 'menu',
-                    nullValue: 'NULL',
-                }"/>
-            <BuilderColorPicker t-if="isActiveItem('header_sales_one_opt')"
-                enabledTabs="['theme', 'custom', 'gradient']"
-                preview="false"
-                defaultColor="''"
-                action="'customizeWebsiteColor'"
-                actionParam="{
-                    mainParam: 'header-sales_one-custom',
-                    gradientColor: 'menu-secondary-gradient',
-                    combinationColor: 'header-sales_one',
-                    nullValue: 'NULL',
-                }"/>
-            <BuilderColorPicker t-if="isActiveItem('header_sales_two_opt')"
-                enabledTabs="['theme', 'custom', 'gradient']"
-                preview="false"
-                defaultColor="''"
-                action="'customizeWebsiteColor'"
-                actionParam="{
-                    mainParam: 'header-sales_two-custom',
-                    gradientColor: 'menu-secondary-gradient',
-                    combinationColor: 'header-sales_two',
-                    nullValue: 'NULL',
-                }"/>
-            <BuilderColorPicker t-if="isActiveItem('header_sales_three_opt')"
-                enabledTabs="['theme', 'custom', 'gradient']"
-                preview="false"
-                defaultColor="''"
-                action="'customizeWebsiteColor'"
-                actionParam="{
-                    mainParam: 'header-sales_three-custom',
-                    gradientColor: 'menu-secondary-gradient',
-                    combinationColor: 'header-sales_three',
-                    nullValue: 'NULL',
-                }"/>
-            <BuilderColorPicker t-if="isActiveItem('header_sales_four_opt')"
-                enabledTabs="['theme', 'custom', 'gradient']"
-                preview="false"
-                defaultColor="''"
-                action="'customizeWebsiteColor'"
-                actionParam="{
-                    mainParam: 'header-sales_four-custom',
-                    gradientColor: 'menu-secondary-gradient',
-                    combinationColor: 'header-sales_four',
-                    nullValue: 'NULL',
-                }"/>
-        </BuilderRow>
+        <BuilderContext preview="false" action="'customizeWebsiteColor'">
+            <BuilderRow label.translate="Background" level="1">
+                <BuilderColorPicker
+                    enabledTabs="['theme', 'custom', 'gradient']"
+                    defaultColor="''"
+                    actionParam="{
+                        mainParam: 'menu-custom',
+                        gradientColor: 'menu-gradient',
+                        combinationColor: 'menu',
+                        nullValue: 'NULL',
+                    }"/>
+                <BuilderColorPicker t-if="isActiveItem('header_sales_one_opt')"
+                    enabledTabs="['theme', 'custom', 'gradient']"
+                    defaultColor="''"
+                    actionParam="{
+                        mainParam: 'header-sales_one-custom',
+                        gradientColor: 'menu-secondary-gradient',
+                        combinationColor: 'header-sales_one',
+                        nullValue: 'NULL',
+                    }"/>
+                <BuilderColorPicker t-if="isActiveItem('header_sales_two_opt')"
+                    enabledTabs="['theme', 'custom', 'gradient']"
+                    defaultColor="''"
+                    actionParam="{
+                        mainParam: 'header-sales_two-custom',
+                        gradientColor: 'menu-secondary-gradient',
+                        combinationColor: 'header-sales_two',
+                        nullValue: 'NULL',
+                    }"/>
+                <BuilderColorPicker t-if="isActiveItem('header_sales_three_opt')"
+                    enabledTabs="['theme', 'custom', 'gradient']"
+                    defaultColor="''"
+                    actionParam="{
+                        mainParam: 'header-sales_three-custom',
+                        gradientColor: 'menu-secondary-gradient',
+                        combinationColor: 'header-sales_three',
+                        nullValue: 'NULL',
+                    }"/>
+                <BuilderColorPicker t-if="isActiveItem('header_sales_four_opt')"
+                    enabledTabs="['theme', 'custom', 'gradient']"
+                    defaultColor="''"
+                    actionParam="{
+                        mainParam: 'header-sales_four-custom',
+                        gradientColor: 'menu-secondary-gradient',
+                        combinationColor: 'header-sales_four',
+                        nullValue: 'NULL',
+                    }"/>
+            </BuilderRow>
+        </BuilderContext>
 
         <t t-set="noPreviewOptionsContentWidth" t-value="[
             'header_search_opt',
