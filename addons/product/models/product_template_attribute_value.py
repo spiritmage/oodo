@@ -22,7 +22,6 @@ class ProductTemplateAttributeValue(models.Model):
     # specific case, as opposed to `active_test`.
     ptav_active = fields.Boolean(string="Active", default=True)
     name = fields.Char(string="Value", related="product_attribute_value_id.name")
-    # todo: check if we need an index for the sequence
     sequence = fields.Integer(string="Sequence", help="Determine the display order")
 
     # defining fields: the product template attribute line and the product attribute value
@@ -54,7 +53,7 @@ class ProductTemplateAttributeValue(models.Model):
         relation='product_template_attribute_excluded_value_ids_rel',
         column1='product_template_attribute_value_id',
         column2='excluded_product_template_attribute_value_id',
-        domain="[('product_tmpl_id', '=', product_tmpl_id),('attribute_id', '!=', attribute_id),('ptav_active', '=', True)]",
+        domain="[('product_tmpl_id', '=', product_tmpl_id), ('attribute_line_id', '!=', attribute_line_id), ('ptav_active', '=', True)]",
     )
 
     # related fields: product template and product attribute

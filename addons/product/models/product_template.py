@@ -848,9 +848,7 @@ class ProductTemplate(models.Model):
         self.ensure_one()
         return self.product_variant_ids.filtered(lambda p: p._is_variant_possible())
 
-    def _get_attribute_exclusions(
-        self, combination_ids=None
-    ):
+    def _get_attribute_exclusions(self, combination_ids=None):
         """Return the list of attribute exclusions of a product.
 
         :param list combination_ids: The combination of the product, as a

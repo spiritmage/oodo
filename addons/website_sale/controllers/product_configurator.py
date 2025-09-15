@@ -30,7 +30,9 @@ class WebsiteSaleProductConfiguratorController(SaleProductConfiguratorController
         """
         product_template = request.env['product.template'].browse(product_template_id)
         single_product_variant = product_template.get_single_product_variant()
-        has_optional_products = single_product_variant.get('has_optional_products')
+        has_optional_products = bool(product_template.optional_product_ids.filtered(
+            lambda op: self._should_show_product(op)
+        ))
         return (
             has_optional_products
             or not (single_product_variant.get('product_id') or is_product_configured)

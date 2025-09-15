@@ -84,7 +84,6 @@ class SaleProductConfiguratorController(Controller):
                         currency,
                         pricelist,
                         so_date,
-                        # giving all the ptav of the parent product to get all the exclusions
                         **kwargs,
                     ),
                     parent_product_tmpl_id=product_template.id,

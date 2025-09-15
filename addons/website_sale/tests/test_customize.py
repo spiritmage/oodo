@@ -368,9 +368,9 @@ class TestCustomize(HttpCaseWithUserDemo, HttpCaseWithUserPortal, TestProductCon
             ('price_extra', '=', 1),
         ]).excluded_value_ids = [
             Command.link(value) for value in self.env['product.template.attribute.value'].search([
-                    ('product_tmpl_id', '=', product_template.id),
-                    ('price_extra', '=', 3)
-                ]).ids
+                ('product_tmpl_id', '=', product_template.id),
+                ('price_extra', '=', 3)
+            ]).ids
 ]
 
         self.start_tour("/", 'tour_shop_multi_checkbox', login="portal")
