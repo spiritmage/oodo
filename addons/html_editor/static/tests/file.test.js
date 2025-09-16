@@ -93,6 +93,20 @@ test("Should not apply color to file box", async () => {
     expect(fileBox).not.toHaveClass("text-o-color-1");
 });
 
+test("Should not apply add file box inside inline element", async () => {
+    const { editor } = await setupEditor("<p><strong>\ufeef[]</strong></p>", {
+        config: configWithEmbeddedFile,
+    });
+    const mockedUpload = patchUpload(editor);
+    await insertText(editor, "/file");
+    await animationFrame();
+    await press("Enter");
+    await animationFrame();
+    await mockedUpload;
+    const fileBox = queryOne(".o_file_box");
+    expect(fileBox.parentElement.nodeName).toBe("P");
+});
+
 describe("document tab in media dialog", () => {
     onRpc("ir.attachment", "search_read", () => [
         {
