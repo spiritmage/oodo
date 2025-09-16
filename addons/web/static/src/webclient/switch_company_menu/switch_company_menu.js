@@ -38,6 +38,19 @@ export class CompanySelector {
     }
 
     _selectCompany(companyId, unshift = false) {
+        this._applySelection(companyId, unshift);
+
+        // Skip disallowed ancestor companies
+        const allBranchIds = [];
+        this._gatherBranches(companyId, allBranchIds);
+        allBranchIds.forEach((id) => {
+            if (!(id in this.companyService.disallowedAncestorCompanies)) {
+                this._applySelection(id);
+            }
+        });
+    }
+
+    _applySelection(companyId, unshift = false) {
         if (!this.selectedCompaniesIds.includes(companyId)) {
             if (unshift) {
                 this.selectedCompaniesIds.unshift(companyId);
@@ -49,7 +62,16 @@ export class CompanySelector {
             this.selectedCompaniesIds.splice(index, 1);
             this.selectedCompaniesIds.unshift(companyId);
         }
-        this._getBranches(companyId).forEach((companyId) => this._selectCompany(companyId));
+    }
+
+    _gatherBranches(companyId, result) {
+        const children = this._getBranches(companyId);
+        for (const childId of children) {
+            if (!result.includes(childId)) {
+                result.push(childId);
+                this._gatherBranches(childId, result);
+            }
+        }
     }
 
     _deselectCompany(companyId) {
