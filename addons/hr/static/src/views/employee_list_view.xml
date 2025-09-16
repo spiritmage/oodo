@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <t t-name="hr.EmployeeListRenderer" t-inherit="web.ListRenderer" t-inherit-mode="primary">
+        <xpath expr="//thead" position="attributes">
+            <attribute name="t-if">!showOnboarding</attribute>
+        </xpath>
+        <xpath expr="//tbody" position="attributes">
+            <attribute name="t-if">!showOnboarding</attribute>
+        </xpath>
+        <xpath expr="." position="inside">
+            <EmployeeOnboarding t-if="showOnboarding" showLoadSample="showLoadSample"/>
+        </xpath>
+        <ActionHelper position="replace">
+            <t t-if="showNoContentHelper">
+                <ActionHelper noContentHelp="props.noContentHelp" showRibbon="false"/>
+            </t>
+        </ActionHelper>
+    </t>
+</odoo>
