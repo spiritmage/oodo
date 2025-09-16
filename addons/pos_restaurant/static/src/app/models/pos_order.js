@@ -47,11 +47,11 @@ patch(PosOrder.prototype, {
                         return table.isParent(t);
                     }
                 });
-                let name = "T " + table.table_number.toString();
-                for (const child_table of child_tables) {
-                    name += ` & ${child_table.table_number}`;
-                }
-                return name;
+                const table_numbers = child_tables
+                    .map((t) => t.table_number)
+                    .concat(table.table_number)
+                    .sort((a, b) => a - b);
+                return "T" + table_numbers.join(" & ");
             }
         }
         return super.getName(...arguments);

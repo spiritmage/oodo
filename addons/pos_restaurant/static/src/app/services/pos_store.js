@@ -133,6 +133,11 @@ patch(PosStore.prototype, {
             if (destinationLine) {
                 destinationLine.merge(orphanLine);
                 uuid = destinationLine.uuid;
+                const lastOrderPreparationChangeQty =
+                    destOrder.last_order_preparation_change.lines[destinationLine.preparationKey]
+                        .quantity +
+                    sourceOrder.last_order_preparation_change.lines[orphanLine.preparationKey]
+                        .quantity;
                 this.handlePreparationHistory(
                     sourceOrder.last_order_preparation_change.lines,
                     destOrder.last_order_preparation_change.lines,
@@ -140,6 +145,9 @@ patch(PosStore.prototype, {
                     destinationLine,
                     orphanLine.qty
                 );
+                destOrder.last_order_preparation_change.lines[
+                    destinationLine.preparationKey
+                ].quantity = lastOrderPreparationChangeQty;
             } else {
                 const serializedLine = orphanLine.serialize();
                 serializedLine.order_id = destOrder.id;
@@ -170,6 +178,8 @@ patch(PosStore.prototype, {
                 destOrder.uiState.unmerge[uuid] = {
                     table_id: sourceOrder.table_id.id,
                     quantity: orphanLine.qty,
+                    sourceOrderId: sourceOrder.id,
+                    destOrderId: destOrder.id,
                 };
             }
 
@@ -198,7 +208,7 @@ patch(PosStore.prototype, {
         }
 
         await this.deleteOrders([sourceOrder], [], true);
-        this.syncAllOrders({ orders: [destOrder] });
+        await this.syncAllOrders({ orders: [destOrder] });
         return destOrder;
     },
     mergeCourses(sourceOrder, destOrder) {
@@ -792,7 +802,7 @@ patch(PosStore.prototype, {
             }
             destinationOrder = this.getActiveOrdersOnTable(destinationTable.rootTable)[0];
         }
-        await this.mergeOrders(sourceOrder, destinationOrder, destinationTable);
+        await this.mergeOrders(sourceOrder, destinationOrder);
         if (destinationTable) {
             await this.setTable(destinationTable);
         }
