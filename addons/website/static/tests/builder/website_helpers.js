@@ -196,6 +196,7 @@ export async function setupWebsiteBuilder(
                 refresh: () => {},
                 stop: () => {},
                 stopInteraction: () => {},
+                checkDisconnected: () => {},
             };
         },
     });

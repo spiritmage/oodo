@@ -84,7 +84,7 @@ registry.category("services").add("website_edit", {
         const refresh = (target) => {
             publicInteractions.isRefreshing = true;
             try {
-                update(target, "edit");
+                target.isConnected ? update(target, "edit") : stop(target);
             } finally {
                 publicInteractions.isRefreshing = false;
             }
@@ -96,6 +96,14 @@ registry.category("services").add("website_edit", {
 
         const stopInteraction = (name) => {
             publicInteractions.stopInteractionByName(name);
+        };
+
+        const checkDisconnected = () => {
+            publicInteractions.interactions.forEach((interaction) => {
+                if (!interaction.el.isConnected) {
+                    stop(interaction.el);
+                }
+            });
         };
 
         const isEditingTranslations = () =>
@@ -280,6 +288,7 @@ registry.category("services").add("website_edit", {
             refresh,
             stop,
             stopInteraction,
+            checkDisconnected,
             installPatches,
             uninstallPatches,
             applyAction,

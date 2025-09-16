@@ -58,12 +58,13 @@ export class Countdown extends Interaction {
 
         this.render();
 
-        this.setInterval = setInterval(this.render.bind(this), 1000);
+        this.waitForTimeout(this.render.bind(this), 1000);
     }
 
     destroy() {
-        this.el.querySelector(".s_countdown_canvas_wrapper").classList.remove("d-none");
-        clearInterval(this.setInterval);
+        // The optional chaining is required because the queried element may not
+        // exist anymore if the interaction target has just been deleted
+        this.el.querySelector(".s_countdown_canvas_wrapper")?.classList.remove("d-none");
     }
 
     /**
@@ -252,8 +253,9 @@ export class Countdown extends Interaction {
         }
 
         if (this.isFinished) {
-            clearInterval(this.setInterval);
             this.handleEndCountdownAction();
+        } else {
+            this.waitForTimeout(this.render.bind(this), 1000);
         }
     }
 

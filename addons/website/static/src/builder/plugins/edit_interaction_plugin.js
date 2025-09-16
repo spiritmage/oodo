@@ -52,6 +52,7 @@ export class EditInteractionPlugin extends Plugin {
     }
 
     refreshInteractions(element) {
+        this.websiteEditService.checkDisconnected();
         this.websiteEditService.refresh(element);
     }
 
