@@ -147,6 +147,6 @@ test("HtmlMail add icon and save inline html", async function () {
     await contains("a.nav-link:contains('Icons')").click();
     await contains("span.fa-glass").click();
 
-    await contains(".o_form_button_save").click();
+    await contains(".o_form_button_save:not(.invisible)").click();
     await expect.waitForSteps(["web_save"]);
 });
