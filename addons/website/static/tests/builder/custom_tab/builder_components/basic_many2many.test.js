@@ -21,11 +21,17 @@ defineModels([Test]);
 
 test.tags("focus required");
 test("basic many2many: find tag, select tag, unselect tag", async () => {
-    onRpc("test", "name_search", () => [
-        [1, "First"],
-        [2, "Second"],
-        [3, "Third"],
-    ]);
+    let executeCount = 0;
+    onRpc("name_search", ({ kwargs }) => {
+        expect.step("name_search");
+        executeCount++;
+        if (executeCount === 1) {
+            expect(kwargs.domain).toEqual([]);
+        }
+        if (executeCount === 2) {
+            expect(kwargs.domain).toEqual([["id", "not in", [1]]]);
+        }
+    });
     class TestComponent extends BaseOptionComponent {
         static template = xml`<BasicMany2Many selection="props.selection" model="'test'" setSelection="props.setSelection.bind(this)"/>`;
         static props = {
@@ -80,4 +86,5 @@ test("basic many2many: find tag, select tag, unselect tag", async () => {
     expect(selection).toEqual([{ id: 2, name: "Second", display_name: "Second" }]);
     expect("table tr").toHaveCount(1);
     expect("table input").toHaveValue("Second");
+    expect.verifySteps(["name_search", "name_search"]);
 });

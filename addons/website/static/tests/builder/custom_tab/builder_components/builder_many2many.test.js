@@ -25,11 +25,6 @@ defineWebsiteModels();
 defineModels([Test]);
 
 test("many2many: find tag, select tag, unselect tag", async () => {
-    onRpc("test", "name_search", () => [
-        [1, "First"],
-        [2, "Second"],
-        [3, "Third"],
-    ]);
     addOption({
         selector: ".test-options-target",
         template: xml`<BuilderMany2Many dataAttributeAction="'test'" model="'test'" limit="10"/>`,
@@ -78,11 +73,17 @@ test("many2many: find tag, select tag, unselect tag", async () => {
 test("many2many: async load", async () => {
     const defWillLoad = new Deferred();
     const defDidApply = new Deferred();
-    onRpc("test", "name_search", () => [
-        [1, "First"],
-        [2, "Second"],
-        [3, "Third"],
-    ]);
+    let executeCount = 0;
+    onRpc("test", "name_search", ({ kwargs }) => {
+        expect.step("name_search");
+        executeCount++;
+        if (executeCount === 1) {
+            expect(kwargs.domain).toEqual([]);
+        }
+        if (executeCount === 2) {
+            expect(kwargs.domain).toEqual([["id", "not in", [1]]]);
+        }
+    });
     addActionOption({
         testAction: class extends BuilderAction {
             static id = "testAction";
@@ -117,7 +118,7 @@ test("many2many: async load", async () => {
     await animationFrame();
     expect("span.o-dropdown-item").toHaveCount(3);
     await contains("span.o-dropdown-item").click();
-    expect.verifySteps(["load"]);
+    expect.verifySteps(["name_search", "load"]);
     expect(editableContent).toHaveInnerHTML(`<div class="test-options-target o-paragraph">b</div>`);
     defWillLoad.resolve();
     await defDidApply;
