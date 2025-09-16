@@ -3,6 +3,7 @@
     <t t-name="web.DateTimePickerPopover">
         <DateTimePicker t-props="props.pickerProps">
             <t t-set-slot="buttons">
+            <t t-if="!props.pickerProps.noButtons">
                 <div class="o_datetime_buttons d-flex gap-2">
                     <button
                         class="btn btn-sm btn-secondary"
@@ -20,6 +21,7 @@
                         <span>Apply</span>
                     </button>
                 </div>
+            </t>
             </t>
         </DateTimePicker>
     </t>
