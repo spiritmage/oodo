@@ -1,7 +1,13 @@
 import { Plugin } from "@html_editor/plugin";
 import { baseContainerGlobalSelector } from "@html_editor/utils/base_container";
 import { isBlock } from "@html_editor/utils/blocks";
-import { fillShrunkPhrasingParent, removeClass, splitTextNode } from "@html_editor/utils/dom";
+import { hasColor } from "@html_editor/utils/color";
+import {
+    fillShrunkPhrasingParent,
+    removeClass,
+    splitTextNode,
+    unwrapContents,
+} from "@html_editor/utils/dom";
 import {
     getDeepestPosition,
     isProtected,
@@ -739,6 +745,17 @@ export class TablePlugin extends Plugin {
                 // Temporarily remove backgroundColor applied by "o_selected_td" class with !important.
                 selectedTds.forEach((td) => td.classList.remove("o_selected_td"));
             }
+            // remove descendant `mode` colors since we will apply color to `<td>`
+            const cursor = this.dependencies.selection.preserveSelection();
+            for (const el of this.editable.querySelectorAll("td.o_selected_td *")) {
+                if (hasColor(el, mode)) {
+                    this.dependencies.color.colorElement(el, "", mode);
+                    if (!el.getAttribute("style")) {
+                        unwrapContents(el);
+                    }
+                }
+            }
+            cursor.restore();
             for (const td of selectedTds) {
                 this.dependencies.color.colorElement(td, color, mode);
                 if (color) {
@@ -747,6 +764,7 @@ export class TablePlugin extends Plugin {
                     td.style["color"] = "";
                 }
             }
+            return true;
         }
     }
 

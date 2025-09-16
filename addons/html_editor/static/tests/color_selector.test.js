@@ -17,6 +17,7 @@ import { getContent, setSelection } from "./_helpers/selection";
 import { contains } from "@web/../tests/web_test_helpers";
 import { execCommand } from "./_helpers/userCommands";
 import { expectElementCount } from "./_helpers/ui_expectations";
+import { unformat } from "./_helpers/format";
 
 test("can set foreground color", async () => {
     const { el } = await setupEditor("<p>[test]</p>");
@@ -512,6 +513,36 @@ test("should be able to select farthest-corner option in radial gradient", async
     await click("button[title='Extend to the farthest corner']");
     await animationFrame();
     expect("button[title='Extend to the farthest corner']").toHaveClass("active");
+});
+
+test("should only apply background color to `td`", async () => {
+    const { el } = await setupEditor(
+        unformat(`
+            <table>
+                <tbody>
+                    <tr>
+                        <td class="o_selected_td"><p>[awd]</p></td>
+                    </tr>
+                </tbody>
+            </table>
+        `)
+    );
+    await waitFor(".o-we-toolbar");
+    await click(".o-we-toolbar .o-select-color-background");
+    await animationFrame();
+    await click("button.o_color_button");
+    await animationFrame();
+    expect(el.innerHTML).toBe(
+        unformat(`
+            <table>
+                <tbody>
+                    <tr>
+                       <td class="o_selected_td bg-o-color-1" style="color: rgb(255, 255, 255);"><p>awd</p></td>
+                    </tr>
+                </tbody>
+            </table>
+        `)
+    );
 });
 
 describe.tags("desktop");
