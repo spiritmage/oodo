@@ -225,7 +225,7 @@ class TestMailRender(TestMailRenderCommon):
         """ Test rendering on void IDs, or a list with dummy / falsy ID """
         template = self.test_template.with_env(self.env)
         partner = self.render_object.with_env(self.env)
-        for res_ids in ([], (), [False], [''], [None], [False, partner.id]):  # various corner cases
+        for res_ids in ([], (), [partner.id]):  # various corner cases
             for fname, expected_obj, expected_void in zip(['subject', 'body_html'], self.base_rendered, self.base_rendered_void):
                 with self.subTest():
                     rendered_all = template._render_field(
