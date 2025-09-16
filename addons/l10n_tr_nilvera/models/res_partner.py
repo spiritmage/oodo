@@ -36,6 +36,11 @@ class ResPartner(models.Model):
         store=True,
         readonly=False,
     )
+    l10n_tr_is_company = fields.Boolean(
+        string="Is Company (TR)",
+        compute="_compute_l10n_tr_is_company",
+        search='_search_l10n_tr_is_company',
+    )
 
     # This field is only used technically for optimisation purposes. It's needed for _check_nilvera_customer.
     l10n_tr_nilvera_customer_alias_ids = fields.One2many(
@@ -47,6 +52,20 @@ class ResPartner(models.Model):
     def _compute_nilvera_customer_alias_id(self):
         for record in self:
             record.l10n_tr_nilvera_customer_alias_id = record.l10n_tr_nilvera_customer_alias_ids[:1]
+
+    @api.depends('vat')
+    def _compute_l10n_tr_is_company(self):
+        for rec in self:
+            rec.l10n_tr_is_company = False
+            # A company has a 10-digit Tax ID & an individual contact has an 11-digit Tax ID
+            if rec.vat and len(rec.vat) == 10 and rec.country_code == 'TR':
+                rec.l10n_tr_is_company = True
+
+    def _search_l10n_tr_is_company(self, operator, value):
+        if operator != 'in':
+            return NotImplemented
+        # companies have a 10-digit Tax ID
+        return ['&', ('country_code', '=', 'TR'), ('vat', '=like', '_' * 10)]
 
     def _send_user_notification(self, type, message, action_button=None):
         self.env.user._bus_send(

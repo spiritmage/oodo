@@ -255,7 +255,11 @@ class AccountMove(models.Model):
     @api.depends("partner_id")
     def _compute_l10n_tw_edi_is_b2b(self):
         for rec in self:
-            rec.l10n_tw_edi_is_b2b = rec.partner_id.commercial_partner_id.is_company
+            vat = rec.partner_id.commercial_partner_id.vat or ""
+            rec.l10n_tw_edi_is_b2b = (
+                (vat.isdigit() and len(vat) == 8)
+                or vat in ("na", "NA", "/")
+            )
 
     # ----------------
     # Business methods

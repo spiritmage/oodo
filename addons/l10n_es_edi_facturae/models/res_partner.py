@@ -77,10 +77,10 @@ class ResPartner(models.Model):
 
     def _l10n_es_edi_facturae_export_check(self):
         errors = {}
-        if invalid_records := self.filtered(lambda partner: not (partner.is_company or partner.vat)):
+        if invalid_records := self.filtered(lambda partner: not partner.vat):
             errors["l10n_es_edi_facturae_partner_check"] = {
                 'level': 'danger',
-                'message': _("Partner must be a company or have a VAT number"),
+                'message': _("Partner must have a VAT number"),
                 'action_text': _("View Partner(s)"),
                 'action': invalid_records._get_records_action(name=_("Check Partner(s)")),
             }
