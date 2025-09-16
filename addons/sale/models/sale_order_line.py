@@ -571,8 +571,22 @@ class SaleOrderLine(models.Model):
 
         force_recompute = self.env.context.get('force_price_recomputation')
         for line in self:
+<<<<<<< f3761a8b5dc25d8ab711bb83c7c1402173418c01
             # Don't compute the price for deleted lines.
             if not line.order_id:
+||||||| 0f7c236402f47118ffef33205aaf5ff796899e9a
+            # check if there is already invoiced amount. if so, the price shouldn't change as it might have been
+            # manually edited
+            if line.qty_invoiced > 0 or (line.product_id.expense_policy == 'cost' and line.is_expense):
+=======
+            # check if there is already invoiced amount. if so, the price shouldn't change as it might have been
+            # manually edited
+            if (
+                line.qty_invoiced > 0 or
+                (line.product_id.expense_policy == 'cost' and line.is_expense) or
+                line._is_discount_line()
+            ):
+>>>>>>> 610fc1bbdf7ba9e966c58fff9b6c522ff2660816
                 continue
             # check if the price has been manually set or there is already invoiced amount.
             # if so, the price shouldn't change as it might have been manually edited.
@@ -1049,6 +1063,10 @@ class SaleOrderLine(models.Model):
         """
         self.ensure_one()
         return self.product_id.id != self.company_id.sale_discount_product_id.id
+
+    def _is_discount_line(self):
+        self.ensure_one()
+        return self.product_id in self.company_id.sale_discount_product_id
 
     @api.depends('invoice_lines', 'invoice_lines.price_total', 'invoice_lines.move_id.state', 'invoice_lines.move_id.move_type')
     def _compute_untaxed_amount_invoiced(self):
