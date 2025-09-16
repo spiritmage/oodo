@@ -1,50 +1,60 @@
 import { PosData } from "@point_of_sale/app/services/data_service";
-import { patch } from "@web/core/utils/patch";
 import { session } from "@web/session";
 import { rpc } from "@web/core/network/rpc";
+import { registry } from "@web/core/registry";
 
-patch(PosData.prototype, {
+export class PosSelfData extends PosData {
     async loadInitialData() {
         const configId = session.data.config_id;
         return await rpc(`/pos-self/data/${parseInt(configId)}`);
-    },
+    }
     async loadFieldsAndRelations() {
         const configId = session.data.config_id;
         return await rpc(`/pos-self/relations/${parseInt(configId)}`);
-    },
+    }
     get databaseName() {
         return `pos-self-order-${odoo.access_token}`;
-    },
+    }
     async initializeDeviceIdentifier() {
         return false;
-    },
+    }
     initIndexedDB() {
         return session.data.self_ordering_mode === "mobile"
             ? super.initIndexedDB(...arguments)
             : true;
-    },
+    }
     initListeners() {
         return session.data.self_ordering_mode === "mobile"
             ? super.initListeners(...arguments)
             : true;
-    },
+    }
     synchronizeLocalDataInIndexedDB() {
         return session.data.self_ordering_mode === "mobile"
             ? super.synchronizeLocalDataInIndexedDB(...arguments)
             : true;
-    },
+    }
     async getCachedServerDataFromIndexedDB() {
         return session.data.self_ordering_mode === "mobile"
             ? await super.getCachedServerDataFromIndexedDB(...arguments)
             : {};
-    },
+    }
     async getLocalDataFromIndexedDB() {
         return session.data.self_ordering_mode === "mobile"
             ? await super.getLocalDataFromIndexedDB(...arguments)
             : {};
-    },
+    }
     async missingRecursive(recordMap) {
         return recordMap;
+    }
+    async checkAndDeleteMissingOrders(results) {}
+}
+
+export const PosSelfDataService = {
+    dependencies: PosSelfData.serviceDependencies,
+    async start(env, deps) {
+        return new PosSelfData(env, deps).ready;
     },
-    async checkAndDeleteMissingOrders(results) {},
-});
+};
+
+registry.category("services").remove("pos_data");
+registry.category("services").add("pos_self_data", PosSelfDataService);

@@ -9,7 +9,20 @@ import {
 } from "@web/../tests/web_test_helpers";
 import { session } from "@web/session";
 import { registry } from "@web/core/registry";
+import { patch } from "@web/core/utils/patch";
 import { selfOrderIndex } from "@pos_self_order/app/self_order_index";
+import * as PosTestUtils from "@point_of_sale/../tests/unit/utils";
+import { PosDataService } from "@point_of_sale/app/services/data_service";
+
+patch(PosTestUtils, {
+    async setupPosEnv(...args) {
+        const serviceNames = ["self_order", "pos_self_data"];
+        serviceNames.forEach((serviceName) => registry.category("services").remove(serviceName));
+        registry.category("services").add("pos_data", PosDataService);
+
+        return super.setupPosEnv(...args);
+    },
+});
 
 export function initMockRpc() {
     onRpc("/pos-self/relations/1", () =>
@@ -48,7 +61,7 @@ export const setupSelfPosEnv = async (mode = "kiosk") => {
     // Removing `pos` and its dependent services to avoid conflicts during `self_order` data loading.
     // Both `pos` and `self_order` rely on `pos_data`, but some models required by `self_order` (e.g., `res.users`)
     // are missing when `pos` is loaded. Hence, these services are excluded.
-    const serviceNames = ["contextual_utils_service", "debug", "report", "pos"];
+    const serviceNames = ["contextual_utils_service", "debug", "report", "pos", "pos_data"];
     serviceNames.forEach((serviceName) => registry.category("services").remove(serviceName));
 
     initMockRpc();

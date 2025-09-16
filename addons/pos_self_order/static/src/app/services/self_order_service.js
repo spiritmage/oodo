@@ -30,12 +30,12 @@ export class SelfOrder extends Reactive {
 
     async setup(
         env,
-        { notification, router, printer, renderer, barcode, bus_service, dialog, pos_data }
+        { notification, router, printer, renderer, barcode, bus_service, dialog, pos_self_data }
     ) {
         // services
         this.notification = notification;
         this.router = router;
-        this.data = pos_data;
+        this.data = pos_self_data;
         this.env = env;
         this.printer = printer;
         this.renderer = renderer;
@@ -890,7 +890,7 @@ export const selfOrderService = {
     dependencies: [
         "notification",
         "router",
-        "pos_data",
+        "pos_self_data",
         "printer",
         "renderer",
         "barcode",
