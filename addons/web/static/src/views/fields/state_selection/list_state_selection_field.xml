@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="web.ListStateSelectionField" t-inherit="web.StateSelectionField" t-inherit-mode="primary">
+        <button name="state_selection_read_only" position="attributes">
+            <attribute name="class" separator=" " add="mt-1"/>
+        </button>
+        <button name="state_selection_dropdown" position="attributes">
+            <attribute name="class" separator=" " add="mt-1"/>
+        </button>
+    </t>
+
+</templates>

@@ -3,14 +3,14 @@
 
     <t t-name="web.StateSelectionField">
         <t t-if="props.readonly">
-            <button class="d-flex align-items-center btn fw-normal p-0 o_disabled">
+            <button name="state_selection_read_only" class="d-flex align-items-center btn fw-normal p-0 o_disabled">
                 <span t-attf-class="o_status {{ statusColor(currentValue) }} "/>
                 <span t-if="props.showLabel" class="o_status_label ms-1" t-esc="label"/>
             </button>
         </t>
         <t t-else="">
             <Dropdown menuClass="'state_selection_field_menu'">
-                <button class="btn btn-link d-flex p-0">
+                <button name="state_selection_dropdown" class="btn btn-link d-flex p-0">
                     <div class="d-flex align-items-center" t-att-title="props.showLabel ? '' : label">
                         <span t-attf-class="o_status {{ statusColor(currentValue) }} "/>
                         <span t-if="props.showLabel" class="o_status_label ms-1" t-esc="label"/>
