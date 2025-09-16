@@ -25,7 +25,7 @@
                     <field name="image_512" widget="image" class="oe_avatar"/>
                     <div class="oe_title mb-2">
                         <label for="name"/>
-                        <h1><field name="name" placeholder="e.g. Cash" class="oe_inline"/></h1>
+                        <h1><field name="name" placeholder="e.g. Dine in"/></h1>
                     </div>
                     <group class="w-100" name="Presets">
                         <group>
@@ -39,10 +39,10 @@
                             </div>
 
                             <label for="slots_per_interval" string="Preparation capacity" class="fw-bold ms-2" />
-                            <div>
-                                <field name="slots_per_interval" class="oe_inline border-bottom text-center" readonly="not use_timing" />
+                            <div class="o_row">
+                                <field name="slots_per_interval" class="text-center" readonly="not use_timing" />
                                 <label for="slots_per_interval" string="orders per" />
-                                <field name="interval_time" class="oe_inline border-bottom text-center" readonly="not use_timing" />
+                                <field name="interval_time" class="text-center" readonly="not use_timing" />
                                 <label for="interval_time" string="minutes" />
                             </div>
                         </group>
