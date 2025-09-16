@@ -165,6 +165,8 @@ class ResUsers(models.Model):
     _inherits = {'res.partner': 'partner_id'}
     _order = 'name, login'
     _allow_sudo_commands = False
+    _clear_cache_name = 'default'
+    _clear_cache_on_fields = {'group_ids', 'all_group_ids', 'active', 'lang', 'tz', 'company_id', 'company_ids'}
 
     def _check_company_domain(self, companies):
         if not companies:
@@ -631,16 +633,13 @@ class ResUsers(models.Model):
                 if env.user in self:
                     reset_cached_properties(env)
 
-        if 'group_ids' in vals and self.ids:
+        if 'group_ids' in vals and any(self._ids):
             # clear caches linked to the users
             self.env['ir.model.access'].call_cache_clearing_methods()
 
         # per-method / per-model caches have been removed so the various
         # clear_cache/clear_caches methods pretty much just end up calling
         # Registry.clear_cache
-        invalidation_fields = self._get_invalidation_fields()
-        if invalidation_fields & vals.keys():
-            self.env.registry.clear_cache()
 
         return res
 
@@ -652,7 +651,6 @@ class ResUsers(models.Model):
         user_admin = self.env.ref('base.user_admin', raise_if_not_found=False)
         if user_admin and user_admin in self:
             raise UserError(_('You cannot delete the admin user because it is utilized in various places (such as security configurations,...). Instead, archive it.'))
-        self.env.registry.clear_cache()
         if portal_user_template and portal_user_template in self:
             raise UserError(_('Deleting the template users is not allowed. Deleting this profile will compromise critical functionalities.'))
 
@@ -730,11 +728,11 @@ class ResUsers(models.Model):
         return self.sudo().env.ref('base.action_res_users_my').read()[0]
 
     @api.model
-    def _get_invalidation_fields(self):
-        return {
-            'group_ids', 'active', 'lang', 'tz', 'company_id', 'company_ids',
-            *self._get_session_token_fields()
-        }
+    def _should_clear_cache_on_fields(self, field_names):
+        return (
+            super()._should_clear_cache_on_fields(field_names)
+            or not self._get_session_token_fields().isdisjoint(field_names)
+        )
 
     @api.model
     def _update_last_login(self):

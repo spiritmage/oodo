@@ -445,6 +445,7 @@ class BaseModel(metaclass=MetaModel):
     """field to use for active records, automatically set to either ``"active"``
     or ``"x_active"``.
     """
+    _clear_cache_name: str = ''      # cache to clear on create/write/update
     _fold_name: str = 'fold'         #: field to determine folded groups in kanban views
 
     _translate: bool = True           # False disables translations export for this model (Old API) TODO deprecate/remove
@@ -3747,6 +3748,8 @@ class BaseModel(metaclass=MetaModel):
             ir_model_data_unlink.unlink()
         if ir_attachment_unlink:
             ir_attachment_unlink.unlink()
+        if cache_name := self._clear_cache_name:
+            self.env.registry.clear_cache(cache_name)
 
         # auditing: deletions are infrequent and leave no trace in the database
         _unlink.info('User #%s deleted %s records with IDs: %r', self.env.uid, self._name, self.ids)
@@ -3754,7 +3757,7 @@ class BaseModel(metaclass=MetaModel):
         return True
 
     def write(self, vals: ValuesType) -> typing.Literal[True]:
-        """ Uppdate all records in ``self`` with the provided values.
+        """ Update all records in ``self`` with the provided values.
 
         :param vals: fields to update and the value to set on them
         :raise AccessError: if user is not allowed to modify the specified records/fields
@@ -3937,6 +3940,15 @@ class BaseModel(metaclass=MetaModel):
 
         if self._check_company_auto:
             self._check_company(list(vals))
+        if (cache_name := self._clear_cache_name) and any(self._ids) and self._should_clear_cache_on_fields(vals):
+            self.env.flush_all()
+            self.env.registry.clear_cache(cache_name)
+        return True
+
+    @api.model
+    def _should_clear_cache_on_fields(self, field_names):
+        if hasattr(self, '_clear_cache_on_fields'):
+            return not self._clear_cache_on_fields.isdisjoint(field_names)
         return True
 
     def _write(self, vals: ValuesType) -> None:
@@ -4155,6 +4167,10 @@ class BaseModel(metaclass=MetaModel):
                 # commands, the cache may therefore hold NewId records. We must now invalidate those values.
                 inv_relational_fnames = [field.name for field in fields if field.type in ('one2many', 'many2many') and not field.store]
                 inv_records.invalidate_recordset(fnames=inv_relational_fnames)
+
+        # invalidate the cache
+        if cache_name := self._clear_cache_name:
+            self.env.registry.clear_cache(cache_name)
 
         # check Python constraints for non-stored inversed fields
         for data in data_list:
