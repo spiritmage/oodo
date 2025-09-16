@@ -205,6 +205,81 @@ class StockMove(models.Model):
     def _get_available_move_lines(self, assigned_moves_ids, partially_available_moves_ids):
         return super(StockMove, self.filtered(lambda m: not m.is_subcontract))._get_available_move_lines(assigned_moves_ids, partially_available_moves_ids)
 
+<<<<<<< 551c2fd6d8ba2520149604c6302f751fea8174eb
+||||||| 9ef02044bcac868352ea3371a4228e1d65753ba0
+    def _update_subcontract_order_qty(self, new_quantity):
+        for move in self:
+            quantity_to_remove = move.product_uom_qty - new_quantity
+            if not move.product_uom.is_zero(quantity_to_remove):
+                move._reduce_subcontract_order_qty(quantity_to_remove)
+
+    def _reduce_subcontract_order_qty(self, quantity_to_remove):
+        self.ensure_one()
+        productions = self.move_orig_ids.production_id.filtered(lambda p: p.state not in ('done', 'cancel'))[::-1]
+        wip_production = productions[0] if self._context.get('transfer_qty') and len(productions) > 1 else self.env['mrp.production']
+
+        # Transfer removed qty to WIP production
+        if wip_production:
+            self.env['change.production.qty'].with_context(skip_activity=True).create({
+                'mo_id': wip_production.id,
+                'product_qty': wip_production.product_qty + quantity_to_remove
+            }).change_prod_qty()
+
+        # Cancel productions until reach new_quantity
+        for production in (productions - wip_production):
+            if float_compare(quantity_to_remove, production.product_qty, precision_rounding=production.product_uom_id.rounding) >= 0:
+                quantity_to_remove -= production.product_qty
+                production.with_context(skip_activity=True).action_cancel()
+            else:
+                if production.product_uom_id.is_zero(quantity_to_remove):
+                    # No need to do change_prod_qty for no change at all.
+                    break
+                self.env['change.production.qty'].with_context(skip_activity=True).create({
+                    'mo_id': production.id,
+                    'product_qty': production.product_qty - quantity_to_remove
+                }).change_prod_qty()
+                break
+
+=======
+    def _update_subcontract_order_qty(self, new_quantity):
+        for move in self:
+            quantity_to_remove = move.product_uom_qty - new_quantity
+            if not move.product_uom.is_zero(quantity_to_remove):
+                move._reduce_subcontract_order_qty(quantity_to_remove)
+
+    def _reduce_subcontract_order_qty(self, quantity_to_remove):
+        self.ensure_one()
+        productions = self.move_orig_ids.production_id.filtered(lambda p: p.state not in ('done', 'cancel'))[::-1]
+        wip_production = productions[0] if self._context.get('transfer_qty') and len(productions) > 1 else self.env['mrp.production']
+
+        # Transfer removed qty to WIP production
+        if wip_production:
+            self.env['change.production.qty'].with_context(skip_activity=True).create({
+                'mo_id': wip_production.id,
+                'product_qty': wip_production.product_qty + quantity_to_remove
+            }).change_prod_qty()
+
+        # Cancel productions until reach new_quantity
+        for production in (productions - wip_production):
+            if float_compare(quantity_to_remove, production.product_qty, precision_rounding=production.product_uom_id.rounding) >= 0:
+                if len(productions + wip_production) == 1:
+                    production.qty_producing = 0
+                    production.subcontracting_has_been_recorded = False
+                    production._set_qty_producing()
+                    break  # Never cancel the last MO if there's still a subcontracting move
+                quantity_to_remove -= production.product_qty
+                production.with_context(skip_activity=True).action_cancel()
+            else:
+                if production.product_uom_id.is_zero(quantity_to_remove):
+                    # No need to do change_prod_qty for no change at all.
+                    break
+                self.env['change.production.qty'].with_context(skip_activity=True).create({
+                    'mo_id': production.id,
+                    'product_qty': production.product_qty - quantity_to_remove
+                }).change_prod_qty()
+                break
+
+>>>>>>> bada754f1caf07892c9cb51918da22d9eaff1b15
     def _check_access_if_subcontractor(self, vals):
         if self.env.user._is_portal() and not self.env.su:
             if vals.get('state') == 'done':
