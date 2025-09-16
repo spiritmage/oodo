@@ -19,7 +19,6 @@ import { deleteBackward, deleteForward, insertText } from "./_helpers/user_actio
 import { cleanHints } from "./_helpers/dispatch";
 import { getContent } from "./_helpers/selection";
 import { expectElementCount } from "./_helpers/ui_expectations";
-import { SelectionPlaceholderPlugin } from "@html_editor/main/selection_placeholder_plugin";
 
 class CaptionPluginWithPredictableId extends CaptionPlugin {
     getCaptionId() {
@@ -33,7 +32,6 @@ const configWithEmbeddedCaption = {
         ...MAIN_PLUGINS,
         CaptionPluginWithPredictableId,
         ...EMBEDDED_COMPONENT_PLUGINS.filter((plugin) => plugin.id !== "caption"),
-        SelectionPlaceholderPlugin,
     ],
     resources: {
         embedded_components: [
@@ -41,6 +39,7 @@ const configWithEmbeddedCaption = {
             ...MAIN_EMBEDDINGS.filter((plugin) => plugin.id !== "caption"),
         ],
     },
+    useSelectionPlaceholders: true,
 };
 const setupEditorWithEmbeddedCaption = async (content) =>
     await setupEditor(content, { config: configWithEmbeddedCaption });

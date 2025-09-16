@@ -64,7 +64,9 @@ export class SelectionPlaceholderPlugin extends Plugin {
                 if (!sibling || this.isSelectionBlocker(sibling)) {
                     const placeholder = this.dependencies.baseContainer.createBaseContainer();
                     fillEmpty(placeholder);
-                    placeholder.setAttribute(placeholderAttribute, "");
+                    if (this.config.useSelectionPlaceholders) {
+                        placeholder.setAttribute(placeholderAttribute, "");
+                    }
                     blocker[side](placeholder);
                 }
             }

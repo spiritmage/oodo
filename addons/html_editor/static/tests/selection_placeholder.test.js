@@ -1,6 +1,5 @@
 import { expect, test } from "@odoo/hoot";
 import { MAIN_PLUGINS } from "@html_editor/plugin_sets";
-import { SelectionPlaceholderPlugin } from "@html_editor/main/selection_placeholder_plugin";
 import { testEditor } from "./_helpers/editor";
 import { unformat } from "./_helpers/format";
 import { press, tick } from "@odoo/hoot-dom";
@@ -9,7 +8,7 @@ import { getContent } from "./_helpers/selection";
 import { closestElement } from "@html_editor/utils/dom_traversal";
 import { isTableCell } from "@html_editor/utils/dom_info";
 
-const config = { Plugins: [...MAIN_PLUGINS, SelectionPlaceholderPlugin] };
+const config = { Plugins: [...MAIN_PLUGINS], useSelectionPlaceholders: true };
 const PLACEHOLDER = (selected = false) => {
     if (selected) {
         return `<p data-selection-placeholder="" o-we-hint-text='Type "/" for commands' class="o-we-hint o-horizontal-carret">[]<br></p>`;

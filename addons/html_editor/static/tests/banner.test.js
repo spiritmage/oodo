@@ -8,10 +8,8 @@ import { loader } from "@web/core/emoji_picker/emoji_picker";
 import { execCommand } from "./_helpers/userCommands";
 import { unformat } from "./_helpers/format";
 import { expectElementCount } from "./_helpers/ui_expectations";
-import { MAIN_PLUGINS } from "@html_editor/plugin_sets";
-import { SelectionPlaceholderPlugin } from "@html_editor/main/selection_placeholder_plugin";
 
-const config = { Plugins: [...MAIN_PLUGINS, SelectionPlaceholderPlugin] };
+const config = { useSelectionPlaceholders: true };
 
 test("should insert a banner with focus inside", async () => {
     const { el, editor } = await setupEditor("<p>Test[]</p>", { config });

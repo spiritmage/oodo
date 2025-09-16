@@ -186,6 +186,7 @@ export const MAIN_PLUGINS = [
     InlineCodePlugin,
     TableResizePlugin,
     PlaceholderPlugin,
+    SelectionPlaceholderPlugin,
 ];
 
 export const COLLABORATION_PLUGINS = [
@@ -213,5 +214,4 @@ export const EXTRA_PLUGINS = [
     ...EMBEDDED_COMPONENT_PLUGINS,
     EditorVersionPlugin,
     QWebPlugin,
-    SelectionPlaceholderPlugin,
 ];
