@@ -116,14 +116,16 @@ export class PosPreset extends Base {
                 while (start >= dateOpening && start <= dateClosing && interval > 0) {
                     const sqlDatetime = start.toFormat("yyyy-MM-dd HH:mm:ss");
 
-                    if (slots[date][sqlDatetime]) {
-                        slots[date][sqlDatetime].order_ids.add(...(usage[sqlDatetime] || []));
-                    } else {
-                        slots[date][sqlDatetime] = {
-                            periode: attendance.day_period,
-                            datetime: start,
-                            order_ids: new Set(usage[sqlDatetime] || []),
-                        };
+                    if (DateTime.now() < start) {
+                        if (slots[date][sqlDatetime]) {
+                            slots[date][sqlDatetime].order_ids.add(...(usage[sqlDatetime] || []));
+                        } else {
+                            slots[date][sqlDatetime] = {
+                                periode: attendance.day_period,
+                                datetime: start,
+                                order_ids: new Set(usage[sqlDatetime] || []),
+                            };
+                        }
                     }
 
                     start = start.plus({ minutes: interval });
