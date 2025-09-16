@@ -17,15 +17,17 @@ table.o_section_and_note_list_view {
             .o_list_section_options {
                 width: 1px;  // to prevent the column to expand
             }
-
-            td[name="price_subtotal"] {
-                color: $gray-700;
-            }
         }
 
         &.o_is_line_section {
             --table-hover-bg: #{rgba($body-emphasis-color, .08)};
             --table-bg-type: #{rgba($body-emphasis-color, .06)};
+
+            border-color: var(--o-SectionAndNote-border-color);
+
+            td[name="price_subtotal"] {
+                font-weight: $font-weight-bolder;
+            }
 
             .o_handle_cell .o_row_handle {
                 transition: opacity $_SectionAndNote-transition;
@@ -54,6 +56,16 @@ table.o_section_and_note_list_view {
         &.o_is_line_subsection {
             --table-hover-bg: #{rgba($body-emphasis-color, .05)};
             --table-bg-type: #{rgba($body-emphasis-color, .03)};
+
+            td {
+                &:not(.o_handle_cell) {
+                    border-bottom: $border-width solid var(--o-SectionAndNote-border-color) !important;
+                }
+
+                &[name="price_subtotal"] {
+                    font-weight: $font-weight-bold;
+                }
+            }
         }
 
         // Check if next sibling is a section to apply a border-color.
