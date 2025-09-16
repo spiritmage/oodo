@@ -17,6 +17,21 @@ class StockMove(models.Model):
         'purchase.order.line', 'stock_move_created_purchase_line_rel',
         'move_id', 'created_purchase_line_id', 'Created Purchase Order Lines', copy=False)
 
+    def _set_date_planned(self, date_planned):
+        already_set_ids = self.env.context.get('date_planned_set_ids', set())
+        for move in self:
+            move = move.with_context(date_planned_set_ids=already_set_ids)
+            if move.picking_id.state in ('done', 'cancel') or move.purchase_line_id.id in already_set_ids:
+                continue
+            already_set_ids.update(move.purchase_line_id.ids)
+            move.purchase_line_id.date_planned = date_planned
+
+    def write(self, vals):
+        res = super().write(vals)
+        if vals.get('date') and vals.get('state') != "done":
+            self._set_date_planned(vals.get('date'))
+        return res
+
     @api.model
     def _prepare_merge_moves_distinct_fields(self):
         distinct_fields = super(StockMove, self)._prepare_merge_moves_distinct_fields()

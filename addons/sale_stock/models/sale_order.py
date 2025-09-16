@@ -209,6 +209,12 @@ class SaleOrder(models.Model):
             })
             order.show_json_popover = bool(late_stock_picking)
 
+    def action_confirm(self):
+        for order in self:
+            if order.expected_date and not order.commitment_date:
+                order.commitment_date = order.expected_date
+        return super().action_confirm()
+
     def _action_confirm(self):
         self.order_line._action_launch_stock_rule()
         return super(SaleOrder, self)._action_confirm()

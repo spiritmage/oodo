@@ -223,11 +223,16 @@ class TestPurchaseOrderSuggest(PurchaseTestCommon, HttpCase):
             [(product_4, 6)], today, to_validate=False
         )
         delivery_1.scheduled_date = today + relativedelta(days=3)
+        # Inverse method was removed from scheduled_date therefore `move.date` won't updated automatically.
+        for move in delivery_1.move_ids:
+            move.date = today + relativedelta(days=3)
 
         delivery_2 = self._create_and_process_delivery_at_date(
             [(product_5, 10)], today, to_validate=False
         )
         delivery_2.scheduled_date = today + relativedelta(days=5)
+        for move in delivery_2.move_ids:
+            move.date = today + relativedelta(days=5)
 
         self._create_and_process_delivery_at_date(
             [(product_6, 10)], today

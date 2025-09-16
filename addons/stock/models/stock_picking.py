@@ -592,7 +592,7 @@ class StockPicking(models.Model):
         PROCUREMENT_PRIORITIES, string='Priority', default='0',
         help="Products will be reserved first for the transfers with the highest priorities.")
     scheduled_date = fields.Datetime(
-        'Scheduled Date', compute='_compute_scheduled_date', inverse='_set_scheduled_date', store=True,
+        'Scheduled Date', compute='_compute_scheduled_date', store=True,
         index=True, default=fields.Datetime.now, tracking=True,
         help="Scheduled time for the first part of the shipment to be processed. Setting manually a value here would set it as expected date for all the stock moves.")
     date_deadline = fields.Datetime(
@@ -906,6 +906,7 @@ class StockPicking(models.Model):
             else:
                 picking.date_deadline = max(picking.move_ids.filtered('date_deadline').mapped('date_deadline'), default=False)
 
+    @api.onchange('scheduled_date')
     def _set_scheduled_date(self):
         for picking in self:
             if picking.state == 'cancel':

@@ -901,6 +901,10 @@ class TestReorderingRule(TransactionCase):
         orderpoint.product_id.invalidate_model(fnames=['virtual_available'])
 
         delivery.scheduled_date += td(days=7)
+        # Inverse method was removed from scheduled_date therefore `move.date` won't be updated automatically.
+        for move in delivery.move_ids:
+            move.date += td(days=7)
+
         self.assertRecordValues(orderpoint, [
             {'qty_forecast': 0, 'qty_to_order': 0},
         ])

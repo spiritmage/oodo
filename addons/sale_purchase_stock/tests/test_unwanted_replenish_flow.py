@@ -114,6 +114,9 @@ class TestWarnUnwantedReplenish(common.TransactionCase):
 
         cls.picking_A = cls.po_A.picking_ids[0]
         cls.picking_A.scheduled_date = (datetime.today() + timedelta(days=10))
+        # Inverse method was removed from scheduled_date therefore `move.date` won't updated automatically.
+        for move in cls.picking_A.move_ids:
+            move.date = (datetime.today() + timedelta(days=10))
 
     def test_01_pre_updateA_post(self):
         """
