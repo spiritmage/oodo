@@ -22,7 +22,7 @@ def format_date_abbr(env, date):
 
 class HrVersion(models.Model):
     _name = 'hr.version'
-    _description = 'Version'
+    _description = 'Employee Record'
     _inherit = ['mail.thread', 'mail.activity.mixin']  # TODO: remove later ? (see if still needed because contract template)
     _mail_post_access = 'read'
     _order = 'date_version'
