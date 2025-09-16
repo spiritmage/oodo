@@ -2,6 +2,8 @@ import { test, expect, describe } from "@odoo/hoot";
 import { getFilledOrder, setupPosEnv } from "../utils";
 import { definePosModels } from "../data/generate_model_definitions";
 import { ConnectionLostError } from "@web/core/network/rpc";
+import { onRpc } from "@web/../tests/web_test_helpers";
+import { imageUrl } from "@web/core/utils/urls";
 
 definePosModels();
 
@@ -300,4 +302,75 @@ describe("pos_store.js", () => {
         ({ orderToCreate, orderToUpdate, orderToDelete } = store.getPendingOrder());
         expect(orderToDelete).toHaveLength(0);
     });
+<<<<<<< fb93f531361c3a119f4011044290a301b4dd0bba
+||||||| 83f9a3218d8d9ef496c602547d65417f461767dc
+
+    test("showScreen", async () => {
+        const store = await setupPosEnv();
+        let screen = store.mainScreen.component.name;
+        expect(screen).toBe("LoginScreen");
+        store.showScreen("ProductScreen");
+        screen = store.mainScreen.component.name;
+        expect(screen).toBe("ProductScreen");
+        expect(store.previousScreen).toBe("LoginScreen");
+    });
+=======
+
+    test("showScreen", async () => {
+        const store = await setupPosEnv();
+        let screen = store.mainScreen.component.name;
+        expect(screen).toBe("LoginScreen");
+        store.showScreen("ProductScreen");
+        screen = store.mainScreen.component.name;
+        expect(screen).toBe("ProductScreen");
+        expect(store.previousScreen).toBe("LoginScreen");
+    });
+
+    describe("cacheReceiptLogo", () => {
+        function getCompanyLogo256Url(companyId) {
+            const fullUrl = imageUrl("res.company", companyId, "logo", {
+                width: 256,
+                height: 256,
+            });
+            const index = fullUrl.indexOf("/web");
+            return fullUrl.substring(index);
+        }
+
+        test("correctly cached", async () => {
+            onRpc(
+                getCompanyLogo256Url("<int:id>"),
+                async (request, { id }) => {
+                    expect.step(`Company logo ${id} fetched`);
+                    return `Company logo ${id}`;
+                },
+                {
+                    pure: true,
+                }
+            );
+            const store = await setupPosEnv();
+            const companyId = store.company.id;
+            expect.verifySteps([`Company logo ${companyId} fetched`]);
+            const { receiptLogoUrl } = store.config;
+            expect(receiptLogoUrl).toInclude("data:");
+            expect(atob(receiptLogoUrl.split(",")[1])).toInclude(`Company logo ${companyId}`);
+        });
+
+        test("fetch failed", async () => {
+            onRpc(
+                getCompanyLogo256Url("<int:id>"),
+                async (request, { id }) => {
+                    expect.step(`Company logo ${id} fetched`);
+                    throw new Error("Fetch failed");
+                },
+                {
+                    pure: true,
+                }
+            );
+            const store = await setupPosEnv();
+            const companyId = store.company.id;
+            expect.verifySteps([`Company logo ${companyId} fetched`]);
+            expect(store.config.receiptLogoUrl).toInclude(getCompanyLogo256Url(companyId));
+        });
+    });
+>>>>>>> 40abb8c6d2509a22aeb51b678017c1f6aee81f1e
 });
