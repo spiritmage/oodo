@@ -58,11 +58,13 @@ class AccountMove(models.Model):
     @api.depends('state')
     def _compute_l10n_it_document_type(self):
         document_type = self.env['l10n_it.document.type'].search([]).grouped('code')
-        for move in self:
-            if move.country_code != 'IT' or move.l10n_it_document_type or move.state != 'posted':
-                continue
-
-            move.l10n_it_document_type = document_type.get(move._l10n_it_edi_get_document_type())
+        for move in self.filtered(lambda m:
+            m.country_code == 'IT'
+            and not m.l10n_it_document_type
+            and m.state == 'posted'
+        ):
+            document_type_code = move._l10n_it_edi_get_document_type()
+            move.l10n_it_document_type = document_type.get(document_type_code, False)
 
     def _l10n_it_edi_get_document_type(self):
         # EXTENDS 'l10n_it_edi'
@@ -96,10 +98,15 @@ class AccountMove(models.Model):
         if not res:
             return
         self = res
+        tree = data['xml_tree']
 
         #l10n_it_payment_method
-        if payment_method := get_text(data['xml_tree'], '//DatiPagamento/DettaglioPagamento/ModalitaPagamento'):
+        if payment_method := get_text(tree, '//DatiPagamento/DettaglioPagamento/ModalitaPagamento'):
             if payment_method in self.env['account.payment.method.line']._get_l10n_it_payment_method_selection_code():
                 self.l10n_it_payment_method = payment_method
+
+        document_type_code = get_text(tree, '//DatiGeneraliDocumento/TipoDocumento')
+        if document_type := self.env['l10n_it.document.type'].search([('code', '=', document_type_code)]):
+            self.l10n_it_document_type = document_type
 
         return self
