@@ -34,6 +34,7 @@ import { BuilderContentEditablePlugin } from "@html_builder/core/builder_content
 import { ImageFieldPlugin } from "@html_builder/plugins/image_field_plugin";
 import { MonetaryFieldPlugin } from "@html_builder/plugins/monetary_field_plugin";
 import { Many2OneOptionPlugin } from "@html_builder/plugins/many2one_option_plugin";
+import { SelectionPlaceholderPlugin } from "@html_editor/main/selection_placeholder_plugin";
 
 const TRANSLATION_PLUGINS = [
     BuilderOptionsTranslationPlugin,
@@ -163,7 +164,7 @@ export class WebsiteBuilder extends Component {
             ? [...builderPluginsToRemove, ...pluginsBlockedInTranslationMode]
             : builderPluginsToRemove;
         const coreBuilderPlugins = removePlugins(
-            this.props.translation ? MAIN_PLUGINS : CORE_PLUGINS,
+            this.props.translation ? [...MAIN_PLUGINS, SelectionPlaceholderPlugin] : CORE_PLUGINS,
             pluginsToRemove
         );
         const Plugins = [...coreBuilderPlugins, ...(websitePlugins || [])];

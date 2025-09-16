@@ -359,6 +359,11 @@ export const htmlField = {
                 options.cleanEmptyStructuralContainers
             );
         }
+        if ("useSelectionPlaceholders" in options) {
+            editorConfig.useSelectionPlaceholders = Boolean(options.useSelectionPlaceholders);
+        } else {
+            editorConfig.useSelectionPlaceholders = true;
+        }
         return {
             editorConfig,
             isCollaborative: options.collaborative,

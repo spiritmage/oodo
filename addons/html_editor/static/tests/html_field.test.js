@@ -638,10 +638,18 @@ test("edit a html field with `o-contenteditable-true` or `o-contenteditable-fals
             </form>`,
     });
     expect.verifySteps(["setup_wysiwyg"]);
-    expect(`[name="txt"] .odoo-editor-editable`).toHaveInnerHTML(getTxtValue("inside", true));
+    expect(`[name="txt"] .odoo-editor-editable`).toHaveInnerHTML(
+        `<div class="o-paragraph" data-selection-placeholder=""><br></div>` +
+            getTxtValue("inside", true) +
+            `<div class="o-paragraph" data-selection-placeholder=""><br></div>`
+    );
     setSelectionInHtmlField();
     pasteOdooEditorHtml(htmlEditor, "addon");
-    expect(`[name="txt"] .odoo-editor-editable`).toHaveInnerHTML(getTxtValue("addoninside", true));
+    expect(`[name="txt"] .odoo-editor-editable`).toHaveInnerHTML(
+        `<div class="o-paragraph" data-selection-placeholder=""><br></div>` +
+            getTxtValue("addoninside", true) +
+            `<div class="o-paragraph" data-selection-placeholder=""><br></div>`
+    );
     await clickSave();
     expect.verifySteps(["update_value", "web_save"]);
 });
@@ -2429,4 +2437,33 @@ describe("codeview enabled", () => {
         await waitFor(".o_select_media_dialog");
         expect(".o_select_media_dialog .nav-link:contains('Videos')").toHaveCount(1);
     });
+});
+
+test("should never insert Table of Contents as the first child of the editable", async () => {
+    Partner._records = [
+        {
+            id: 1,
+            txt: `<h1>first</h1>`,
+        },
+    ];
+    await mountView({
+        type: "form",
+        resId: 1,
+        resModel: "partner",
+        arch: `
+            <form>
+                <field name="txt" widget="html"/>
+            </form>`,
+    });
+    setSelectionInHtmlField("h1");
+    await insertText(htmlEditor, "/tableofcontents");
+    await waitFor(".o-we-powerbox");
+    expect(queryAllTexts(".o-we-command-name")[0]).toBe("Table of Contents");
+    await press("Enter");
+    await animationFrame();
+    const firstChild = htmlEditor.editable.firstChild;
+    expect(firstChild.getAttribute("data-embedded")).not.toBe("tableOfContent");
+    expect(firstChild).toHaveOuterHTML(
+        '<div class="o-paragraph" data-selection-placeholder=""><br></div>'
+    );
 });

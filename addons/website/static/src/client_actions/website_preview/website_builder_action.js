@@ -223,6 +223,7 @@ export class WebsiteBuilderClientAction extends Component {
                     },
                 },
                 customizeTab: this.translation ? "website.CustomizeTranslationTab" : "",
+                useSelectionPlaceholders: true,
             },
         };
         return { translation: this.translation, builderProps };
