@@ -1,5 +1,5 @@
 import { expect, test } from "@odoo/hoot";
-import { defineWebsiteModels, setupWebsiteBuilder } from "../website_helpers";
+import { defineWebsiteModels, setupWebsiteBuilder } from "@website/../tests/builder/website_helpers";
 import { contains, onRpc } from "@web/../tests/web_test_helpers";
 import { click } from "@odoo/hoot-dom";
 
