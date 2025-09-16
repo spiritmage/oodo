@@ -871,6 +871,13 @@ class MrpProduction(models.Model):
                 message = _("The component %s should not be the same as the product to produce.", self.product_id.display_name)
                 self.move_raw_ids = self.move_raw_ids - move
                 return {'warning': {'title': _('Warning'), 'message': message}}
+            '''if move.lot_ids and move.lot_ids.product_qty <= 0:
+                return {
+                    'warning': {
+                        'title': _("Duplicate Tracking Number"),
+                        'message': _("The component with this tracking number has already been used."),
+                    },
+                }'''
 
     @api.constrains('move_finished_ids')
     def _check_byproducts(self):
@@ -2631,10 +2638,10 @@ class MrpProduction(models.Model):
         consumed_sn_ids = []
         sn_error_msg = {}
         for move in self.move_raw_ids:
-            if move.has_tracking != 'serial' or not move.picked:
+            if move.has_tracking != 'serial':
                 continue
             for move_line in move.move_line_ids:
-                if not move_line.picked or float_is_zero(move_line.quantity, precision_rounding=move_line.product_uom_id.rounding) or\
+                if float_is_zero(move_line.quantity, precision_rounding=move_line.product_uom_id.rounding) or\
                         not move_line.lot_id:
                     continue
                 sml_sn = move_line.lot_id
