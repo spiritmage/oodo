@@ -5,6 +5,7 @@ import { useHotkey } from "@web/core/hotkeys/hotkey_hook";
 import { onRendered, useRef, useEffect, useState } from "@odoo/owl";
 
 const ZOOM_STEP = 0.1;
+const TOUCHMOVE_STEP = 96;
 
 export class ProductImageViewer extends Dialog {
     static template = "website_sale.ProductImageViewer";
@@ -92,6 +93,27 @@ export class ProductImageViewer extends Dialog {
         this.imageContainerRef.el.style = this.imageContainerStyle;
     }
 
+    /**
+     * Centers the thumbnail row element on the currently selected image.
+     *
+     * @private
+     */
+    _updateCarousel() {
+        const thumbnailList = document.querySelector('.o_wsale_image_viewer_carousel ol');
+        if (!thumbnailList) {
+            return;
+        }
+        const { selectedImageIdx } = this.state;
+        const thumbnail = thumbnailList.childNodes[selectedImageIdx];
+
+        const { width: viewWidth } = window.visualViewport;
+        const { width: thumbWidth } = thumbnail.getBoundingClientRect();
+        const { left: parentOffset } = thumbnailList.parentElement.getBoundingClientRect();
+
+        const offset = (viewWidth - thumbWidth) / 2 - parentOffset - selectedImageIdx * thumbWidth;
+        thumbnailList.style.transform = `translate(${offset}px)`;
+    }
+
     onGlobalClick(ev) {
         if (ev.target.tagName === "IMG") {
             // Only zoom if the image did not move
@@ -117,6 +139,10 @@ export class ProductImageViewer extends Dialog {
     }
 
     onWheelImage(ev) {
+        if (!ev.deltaY) {
+            return;
+        }
+        ev.preventDefault();
         if (ev.deltaY > 0) {
             this.zoomOut();
         } else {
@@ -141,6 +167,36 @@ export class ProductImageViewer extends Dialog {
         this.imageTranslate.x = ev.clientX - this.dragStartPos.x;
         this.imageTranslate.y = ev.clientY - this.dragStartPos.y;
         this.updateImage();
+    }
+
+    onTouchstartCarousel(ev) {
+        const touch = ev.touches?.item(0);
+        if (!touch) {
+            return;
+        }
+        this.state.touchClientX = touch.clientX;
+        if (!this.state.touchmoveStep) {
+            const thumbnail = document.querySelector('img.o_wsale_image_viewer_thumbnail');
+            this.state.touchmoveStep = 0.75 * thumbnail?.getBoundingClientRect().width;
+        }
+    }
+
+    onTouchmoveCarousel(ev) {
+        const touch = ev.touches?.item(0);
+        if (!touch) {
+            return;
+        }
+        ev.preventDefault();
+        const { selectedImageIdx, touchmoveStep, touchClientX } = this.state;
+        const deltaX = touch.clientX - touchClientX;
+        const step = touchmoveStep || TOUCHMOVE_STEP;
+        if (deltaX > step && selectedImageIdx > 0) {
+            this.state.touchClientX += step;
+            this.previousImage();
+        } else if (deltaX < -step && selectedImageIdx < this.images.length - 1) {
+            this.state.touchClientX -= step;
+            this.nextImage();
+        }
     }
 }
 delete ProductImageViewer.props.slots;
