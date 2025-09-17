@@ -4,6 +4,7 @@ import { ProductScreen } from "@point_of_sale/app/screens/product_screen/product
 import { useBus } from "@web/core/utils/hooks";
 import { patch } from "@web/core/utils/patch";
 import { useTrackedAsync } from "@point_of_sale/app/hooks/hooks";
+import { _t } from "@web/core/l10n/translation";
 
 patch(ProductScreen.prototype, {
     /**
@@ -75,5 +76,140 @@ patch(ProductScreen.prototype, {
         this.state.tableBuffer = buffer;
         const res = this.pos.findTable(buffer);
         this.state.isValidBuffer = Boolean(res);
+    },
+    _getProductCourseInfo(product) {
+        const order = this.pos.getOrder();
+        const productCategoryIds = product.parentPosCategIds || [];
+
+        return {
+            existingCourseForProduct: order.getExistingCourseForCategories(productCategoryIds),
+            matchingPosCourse: order
+                .getDefaultCourse()
+                .find((course) => course.matchesCategories(productCategoryIds)),
+        };
+    },
+    async assignDefaultCourseToLines(nextCourseIndex, genericCourseName) {
+        const order = this.pos.getOrder();
+        if (!order.lines.length || order.hasCourses()) {
+            return;
+        }
+
+        const firstLineCategoryIds = order.lines[0]?.product_id?.parentPosCategIds || [];
+        const matchingDefaultCourse = order
+            .getDefaultCourse()
+            .find((course) => course.matchesCategories(firstLineCategoryIds));
+
+        if (!matchingDefaultCourse) {
+            const otherCourse = this.pos.models["restaurant.order.course"].create({
+                order_id: order,
+                index: nextCourseIndex,
+                name: genericCourseName,
+            });
+
+            order.lines.forEach((line) => (line.course_id = otherCourse));
+        }
+    },
+    async _determineCourse(matchingPosCourse, nextCourseIndex, genericCourseName) {
+        const order = this.pos.getOrder();
+
+        if (matchingPosCourse) {
+            const course = order.findExistingCourse({ name: matchingPosCourse.name });
+            if (course) {
+                return course;
+            }
+
+            const existingCourseWithSameIndex = order.findExistingCourse({
+                index: matchingPosCourse.normalizedSequence,
+            });
+            return this.pos.models["restaurant.order.course"].create({
+                order_id: order,
+                index: existingCourseWithSameIndex
+                    ? order.getNextCourseIndex()
+                    : matchingPosCourse.normalizedSequence,
+                name: matchingPosCourse.name,
+            });
+        }
+
+        if (!order.isSelectedCourseDefault()) {
+            return order.getSelectedCourse();
+        }
+
+        const course = order.findExistingCourse({ name: genericCourseName });
+        if (course) {
+            return course;
+        }
+
+        const existingCourseWithSameIndex = order.findExistingCourse({
+            index: nextCourseIndex,
+        });
+        return this.pos.models["restaurant.order.course"].create({
+            order_id: order,
+            index: existingCourseWithSameIndex ? order.getNextCourseIndex() : nextCourseIndex,
+            name: existingCourseWithSameIndex
+                ? _t("Course ") + order.getNextCourseIndex()
+                : genericCourseName,
+        });
+    },
+    async _handleCourseSelection(product) {
+        const order = this.pos.getOrder();
+        const defaultCourse = order.getDefaultCourse();
+        const { existingCourseForProduct, matchingPosCourse } = this._getProductCourseInfo(product);
+
+        const selectedCourse = order.getSelectedCourse();
+
+        let createdCourse = null;
+
+        if (!matchingPosCourse && !order.isSelectedCourseDefault()) {
+            order.selectCourse(selectedCourse);
+            return null;
+        }
+
+        if (existingCourseForProduct) {
+            order.selectCourse(existingCourseForProduct);
+            return null;
+        }
+
+        if (matchingPosCourse || order.hasCourses()) {
+            const nextCourseIndex =
+                Math.max(...defaultCourse.map((course) => course.normalizedSequence), 0) + 1;
+            const genericCourseName = _t("Course ") + nextCourseIndex;
+
+            await this.assignDefaultCourseToLines(nextCourseIndex, genericCourseName);
+
+            createdCourse = await this._determineCourse(
+                matchingPosCourse,
+                nextCourseIndex,
+                genericCourseName
+            );
+            order.selectCourse(createdCourse);
+        }
+
+        return createdCourse;
+    },
+    async addProductToOrder(product) {
+        const config = this.pos.config;
+        const order = this.pos.getOrder();
+
+        if (
+            !config.module_pos_restaurant ||
+            !config.use_course_allocation ||
+            !order.getDefaultCourse().length
+        ) {
+            return await super.addProductToOrder(product);
+        }
+
+        const createdCourse = await this._handleCourseSelection(product);
+
+        order.recomputeOrderData();
+
+        const initialLineCount = order.getOrderlines().length;
+
+        await super.addProductToOrder(product);
+
+        const finalLineCount = order.getOrderlines().length;
+
+        if (createdCourse && finalLineCount === initialLineCount) {
+            createdCourse.delete();
+        }
     },
 });

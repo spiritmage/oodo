@@ -155,4 +155,46 @@ patch(PosOrder.prototype, {
             ) + 1
         );
     },
+    getExistingCourseForCategories(categoryIds) {
+        return this.course_ids.find((course) =>
+            (course.line_ids[0]?.product_id?.parentPosCategIds || []).some((cat) =>
+                categoryIds.includes(cat)
+            )
+        );
+    },
+    findExistingCourse({ name, index = false }) {
+        if (name) {
+            const byName = this.course_ids.find((c) => c.name === name);
+            if (byName) {
+                return byName;
+            }
+        }
+        if (index) {
+            const byIndex = this.course_ids.find((c) => c.index === index);
+            if (byIndex) {
+                return byIndex;
+            }
+        }
+        return null;
+    },
+    getDefaultCourse() {
+        const availableCategIds =
+            this.config.iface_available_categ_ids?.map((categ) => categ.id) || [];
+        return (
+            this.models["pos.course"].filter((course) =>
+                course.categoryIds.some((catId) => availableCategIds.includes(catId))
+            ) || []
+        );
+    },
+    isSelectedCourseDefault() {
+        const selectedCourse = this.getSelectedCourse();
+        return (
+            selectedCourse &&
+            this.getDefaultCourse().some((course) =>
+                (selectedCourse.line_ids[0]?.product_id?.parentPosCategIds || []).some((catId) =>
+                    course.categoryIds.includes(catId)
+                )
+            )
+        );
+    },
 });
