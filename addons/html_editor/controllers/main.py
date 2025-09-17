@@ -391,7 +391,7 @@ class HTML_Editor(http.Controller):
         return attachment._get_media_info()
 
     @http.route(['/web_editor/modify_image/<model("ir.attachment"):attachment>', '/html_editor/modify_image/<model("ir.attachment"):attachment>'], type="jsonrpc", auth="user", website=True)
-    def modify_image(self, attachment, res_model=None, res_id=None, name=None, data=None, original_id=None, mimetype=None, alt_data=None):
+    def modify_image(self, attachment, res_model=None, res_id=None, name=None, data=None, original_id=None, mimetype=None, alt_data=None, alt_images=None):
         """
         Creates a modified copy of an attachment and returns its image_src to be
         inserted into the DOM.
@@ -471,6 +471,65 @@ class HTML_Editor(http.Controller):
                 url_fragments.insert(-1, str(attachment.id))
                 attachment.url = '/'.join(url_fragments)
 
+        if alt_images:
+            res = dict()
+            for size, per_type in alt_images.items():
+                if 'image/webp' in per_type:
+                    new_attachment = request.env['ir.attachment'].browse(attachment.id)
+                    new_fields = {
+                        'original_id': new_attachment.id,
+                        'datas': per_type['image/webp'],
+                        'type': 'binary',
+                        'res_model': res_model or 'ir.ui.view',
+                        'mimetype': 'image/webp',
+                        'name': name or new_attachment.name,
+                        'res_id': 0,
+                    }
+                    if new_fields['res_model'] == 'ir.ui.view':
+                        new_fields['res_id'] = 0
+                    elif res_id:
+                        new_fields['res_id'] = res_id
+                    if new_fields['mimetype'] == 'image/webp':
+                        new_fields['name'] = re.sub(r'\.(jpe?g|png)$', '.webp', new_fields['name'], flags=re.I)
+
+                    existing_attachment = get_existing_attachment(request.env['ir.attachment'], new_fields)
+                    if existing_attachment and not existing_attachment.url:
+                        new_attachment = existing_attachment
+                    else:
+                        # Restricted editors can handle attachments related to records to
+                        # which they have access.
+                        # Would user be able to read fields of original record?
+                        if new_attachment.res_model and new_attachment.res_id:
+                            request.env[new_attachment.res_model].browse(new_attachment.res_id).check_access('read')
+
+                        # Would user be able to write fields of target record?
+                        # Rights check works with res_id=0 because browse(0) returns an
+                        # empty record set.
+                        request.env[new_fields['res_model']].browse(new_fields['res_id']).check_access('write')
+
+                        # Sudo and SUPERUSER_ID because restricted editor will not be able
+                        # to copy the record and the mimetype will be forced to plain text.
+                        new_attachment = new_attachment.with_user(SUPERUSER_ID).sudo().copy(new_fields)
+                        new_attachment = new_attachment.with_user(request.env.user.id).sudo(False)
+
+                        if new_attachment.url:
+                            # Don't keep url if modifying static attachment because static images
+                            # are only served from disk and don't fallback to attachments.
+                            if re.match(r'^/\w+/static/', new_attachment.url):
+                                new_attachment.url = None
+                            # Uniquify url by adding a path segment with the id before the name.
+                            # This allows us to keep the unsplash url format so it still reacts
+                            # to the unsplash beacon.
+                            else:
+                                url_fragments = new_attachment.url.split('/')
+                                url_fragments.insert(-1, str(new_attachment.id))
+                                new_attachment.url = '/'.join(url_fragments)
+                        if new_attachment.public:
+                            res[size] = new_attachment.image_src
+                        else:
+                            new_attachment.generate_access_token()
+                            res[size] = '%s?access_token=%s' % (new_attachment.image_src, new_attachment.access_token)
+            print(res)
         if attachment.public:
             return attachment.image_src
 
