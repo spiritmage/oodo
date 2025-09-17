@@ -236,12 +236,13 @@ export class ProductScreen extends Component {
             return;
         }
 
-        await this.pos.addLineToCurrentOrder(
+        const line = await this.pos.addLineToCurrentOrder(
             { product_id: product, product_tmpl_id: product.product_tmpl_id },
             { code },
             product.needToConfigure()
         );
         this.numberBuffer.reset();
+        this._showOptionalProductPopupIfNeeded(line, product);
     }
     async _getPartnerByBarcode(code) {
         let partner = this.pos.models["res.partner"].getBy("barcode", code.code);
@@ -284,11 +285,12 @@ export class ProductScreen extends Component {
             return;
         }
 
-        await this.pos.addLineToCurrentOrder(
+        const line = await this.pos.addLineToCurrentOrder(
             { product_id: product, product_tmpl_id: product.product_tmpl_id },
             { code: lotBarcode }
         );
         this.numberBuffer.reset();
+        this._showOptionalProductPopupIfNeeded(line, product);
     }
     displayAllControlPopup() {
         this.dialog.add(ControlButtonsPopup);
@@ -391,6 +393,9 @@ export class ProductScreen extends Component {
             }
         }
         const line = await this.pos.addLineToCurrentOrder({ product_tmpl_id: product }, options);
+        this._showOptionalProductPopupIfNeeded(line, product);
+    }
+    _showOptionalProductPopupIfNeeded(line, product) {
         if (line?.product_id?.product_tmpl_id?.pos_optional_product_ids?.length) {
             this.dialog.add(OptionalProductPopup, {
                 productTemplate: product,
