@@ -125,6 +125,17 @@ describe("self_order_service", () => {
         expect(order.lines).toHaveLength(1);
     });
 
+    test("orderLineNotSend", async () => {
+        const store = await setupSelfPosEnv();
+
+        expect(store.orderLineNotSend).toMatchObject({ price: 0, count: 0 });
+        await getFilledSelfOrder(store);
+        expect(store.orderLineNotSend).toMatchObject({ price: 595, count: 5 });
+
+        await store.addToCart(store.models["product.template"].get(5), 1);
+        expect(store.orderLineNotSend).toMatchObject({ price: 710, count: 6 });
+    });
+
     test("verifyCart", async () => {
         const store = await setupSelfPosEnv();
         const models = store.models;

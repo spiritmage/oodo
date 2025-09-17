@@ -52,6 +52,17 @@ export class CartPage extends Component {
         return lines.filter((line) => !line.combo_parent_id);
     }
 
+    get totalPriceAndTax() {
+        const order = this.selfOrder.currentOrder;
+        const { price, tax } = this.selfOrder.orderLineNotSend;
+        const taxIncluded = this.selfOrder.config.iface_tax_included === "total";
+
+        return this.selfOrder.config.self_ordering_pay_after === "meal" &&
+            Object.keys(order.changes).length > 0
+            ? { price: taxIncluded ? price : price + tax, tax }
+            : { price: order.getTotalWithTax(), tax: order.getTotalTax() };
+    }
+
     get optionalProducts() {
         const optionalProducts =
             this.selfOrder.currentOrder.lines.flatMap(
