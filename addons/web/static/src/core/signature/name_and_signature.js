@@ -218,6 +218,10 @@ export class NameAndSignature extends Component {
     }
 
     onClickSignDrawClear() {
+        if (this.state.signMode === "draw" && this.signaturePad._drawingStroke) {
+            // do not clear while drawing
+            return;
+        }
         this.clear();
         this.props.onSignatureChange(this.state.signMode);
     }
