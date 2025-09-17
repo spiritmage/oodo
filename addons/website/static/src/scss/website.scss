@@ -3182,3 +3182,25 @@ input[value*="data-oe-translation-source-sha"] {
     flex-direction: column;
     justify-content: center;
 }
+
+.s_social_media, .s_share {
+    a {
+        text-decoration: none !important;
+
+        &:hover {
+            text-decoration: none !important;
+        }
+    }
+
+    &[data-icon-underline="hover"] a {
+        text-decoration: none !important;
+
+        &:hover {
+            text-decoration: underline !important;
+        }
+    }
+
+    &[data-icon-underline="always"] a {
+        text-decoration: underline !important;
+    }
+}
