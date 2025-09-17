@@ -136,6 +136,36 @@ class ResDeviceLog(models.Model):
         """)
         _logger.info("GC device logs delete %d entries", self.env.cr.rowcount)
 
+    @api.autovacuum
+    def __update_revoked(self):
+        """
+            Set the field ``revoked`` to ``True`` for ``res.device.log``
+            for which the session file no longer exists on the filesystem.
+        """
+        max_sessions_to_revoke = int(
+            self.env['ir.config_parameter'].get_param('res_device.max_sessions_to_revoke', 100_000)
+        )
+        candidate_device_log_ids = self.env['res.device.log'].search_fetch(
+            [('revoked', '=', False)],
+            ['session_identifier'],
+            order='last_activity',
+            limit=max_sessions_to_revoke,
+        )
+
+        if not candidate_device_log_ids:
+            return
+
+        revoked_session_identifiers = root.session_store.get_missing_session_identifiers({
+            candidate_device_log_ids.mapped('session_identifier')
+        })
+
+        if not revoked_session_identifiers:
+            return
+
+        candidate_device_log_ids \
+            .filtered(lambda candidate: candidate.session_identifier in revoked_session_identifiers) \
+            .write({'revoked': True})
+
 
 class ResDevice(models.Model):
     _name = "res.device"
