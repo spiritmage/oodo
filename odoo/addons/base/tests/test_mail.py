@@ -963,9 +963,12 @@ class TestMailTools(BaseCase):
 
     def test_html_to_plaintext(self):
         self.assertEqual(html_to_plaintext(False), '')
+        self.assertEqual(html_to_formatted_plaintext(False), '')
         self.assertEqual(html_to_plaintext('\t'), '')
+        self.assertEqual(html_to_formatted_plaintext('\t'), '')
         self.assertEqual(html_to_plaintext('  '), '')
-        self.assertEqual(html_to_plaintext("""<h1>Title</h1>
+        self.assertEqual(html_to_formatted_plaintext('  '), '')
+        self.assertEqual(html_to_formatted_plaintext("""<h1>Title</h1>
 <h2>Sub title</h2>
 <br/>
 <h3>Sub sub title</h3>
@@ -973,17 +976,20 @@ class TestMailTools(BaseCase):
 <p>Paragraph <em>with</em> <b>bold</b></p>
 <table><tr><td>table element 1</td></tr><tr><td>table element 2</td></tr></table>
 <p><special-chars>0 &lt; 10 &amp;  &nbsp; 10 &gt; 0</special-chars></p>"""),
-                         """**Title**
-**Sub title**
+                         """# Title
 
-*Sub sub title*
-Sub sub sub title
-Paragraph /with/ *bold*
+## Sub title
+
+### Sub sub title
+
+#### Sub sub sub title
+
+Paragraph *with* **bold**
 
 table element 1
 table element 2
 0 < 10 & \N{NO-BREAK SPACE} 10 > 0""")
-        self.assertEqual(html_to_plaintext('<p><img src="/web/image/428-c064ab1b/test-image.jpg?access_token=f72b5ec5-a363-45fb-b9ad-81fc794d6d7b" class="img img-fluid o_we_custom_image"><br></p>'),
+        self.assertEqual(html_to_formatted_plaintext('<p><img src="/web/image/428-c064ab1b/test-image.jpg?access_token=f72b5ec5-a363-45fb-b9ad-81fc794d6d7b" class="img img-fluid o_we_custom_image"><br></p>'),
                          """test-image [1]
 
 

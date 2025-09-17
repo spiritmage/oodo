@@ -1,5 +1,6 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
+import re
 from typing import Optional
 
 import lxml.etree
@@ -325,14 +326,15 @@ class LinkNode(NodeWithChildren):
 
     def _reduce(self, renderer_state):
         merged_node = super()._reduce(renderer_state)
-        if not self.CHECK_CONTENT or merged_node.content:
-            target = self.element.get(self.LINK_ATTRIBUTE)
-            label = merged_node.content if self.CHECK_CONTENT else self.DEFAULT_LABEL
-            if target is not None:
-                link = Link(target, label, self.TAG)
-                merged_node._content = link.key
-                renderer_state.add_link(link)
+        target = self.element.get(self.LINK_ATTRIBUTE)
+        if target and (label := self._get_label(merged_node.content, target)):
+            link = Link(target, label, self.TAG)
+            merged_node._content = link.key
+            renderer_state.add_link(link)
         return merged_node
+
+    def _get_label(self, content, target):
+        return content if self.CHECK_CONTENT else self.DEFAULT_LABEL
 
 
 class ANode(LinkNode):
@@ -345,3 +347,6 @@ class ImgNode(LinkNode):
     DEFAULT_LABEL = "Image"
     LINK_ATTRIBUTE = "src"
     TAG = "img"
+
+    def _get_label(self, content, target):
+        return re.search(r'[^/]+(?=\.[a-zA-Z]+(?:\?|$))', target)[0] or self.DEFAULT_LABEL

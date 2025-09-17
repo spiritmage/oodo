@@ -57,13 +57,13 @@ class MarkdownRenderer:
             link = self.state.get_link(link_key)
             inline, footnote = link.render(self.inline_tags[link.tag], position)
             if not self.inline_tags[link.tag]:
-                footnote_links.append("   " + footnote)
+                footnote_links.append(footnote)
                 position += 1
             return inline
 
         markdown = re.sub(LINK_TAG_REGEX, _replace, markdown)
         if footnote_links:
-            markdown += "\n\n" + f"{self.line_ending}\n".join(footnote_links)
+            markdown += "\n\n\n" + f"{self.line_ending}\n".join(footnote_links)
 
         return markdown
 

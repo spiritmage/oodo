@@ -8,6 +8,8 @@ INLINE_FORMATS = {
     "a": "[{label}]({target})",
     "img": "![{label}]({target})",
 }
+FOOTNOTE_INLINE_FORMAT = "{label} [{position}]"
+FOOTNOTE_LINE_FORMAT = "[{position}] {target}"
 
 
 class Link:
@@ -32,4 +34,4 @@ class Link:
         if inline:
             return INLINE_FORMATS[self.tag].format(label=self.label, target=self.target), ""
 
-        return f"[{self.label}][{position}]", f"[{position}]: {self.target}"
+        return FOOTNOTE_INLINE_FORMAT.format(label=self.label, position=position), FOOTNOTE_LINE_FORMAT.format(position=position, target=self.target)
