@@ -306,7 +306,7 @@ class SurveyUserInput(models.Model):
         if not (isinstance(answers, list)):
             answers = [answers]
 
-        if not answers:
+        if not answers and not (comment and question.comment_count_as_answer):
             # add a False answer to force saving a skipped line
             # this will make this question correctly considered as skipped in statistics
             answers = [False]
