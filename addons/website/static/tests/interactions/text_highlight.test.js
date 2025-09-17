@@ -46,3 +46,27 @@ test("[resize] update the number of highlight items when necessary", async () =>
 
     expect(numberOfItems1).toBeLessThan(numberOfItems2);
 });
+
+test("text_highlight on multiple right-aligned lines", async () => {
+    await startInteractions(
+        highlightTemplate.replace(/Consider.*personality\./, 'a<br>bb<br>ccc<br>bb<br>a')
+    );
+    queryFirst("div").style.textAlign = 'right';
+
+    // Ensure the update is finished
+    await animationFrame();
+    await animationFrame();
+    expect(queryAll(".o_text_highlight svg").length).toBe(5);
+});
+
+test("text_highlight over mixed LTR/RTL", async () => {
+    await startInteractions(highlightTemplate);
+    const element = queryFirst(".o_text_highlight");
+    element.parentNode.insertBefore(document.createTextNode('أهلاً'), element);
+    element.innerText = 'وداعًbye bye bye';
+
+    // Ensure the update is finished
+    await animationFrame();
+    await animationFrame();
+    expect(queryAll(".o_text_highlight svg").length).toBe(2);
+});
