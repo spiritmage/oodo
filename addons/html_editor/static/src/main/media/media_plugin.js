@@ -107,10 +107,12 @@ export class MediaPlugin extends Plugin {
     }
 
     isEditableMediaElement(node) {
-        return (
+        if (
             (isMediaElement(node) || node.nodeName === "IMG") &&
             node.classList.contains(EDITABLE_MEDIA_CLASS)
-        );
+        ) {
+            return true;
+        }
     }
 
     replaceImage() {

@@ -6,10 +6,11 @@ import { Plugin } from "@html_editor/plugin";
 import { withSequence } from "@html_editor/utils/resource";
 import { _t } from "@web/core/l10n/translation";
 import { isHtmlContentSupported } from "@html_editor/core/selection_plugin";
+import { closestBlock } from "@html_editor/utils/blocks";
 
 export class FilePlugin extends Plugin {
     static id = "file";
-    static dependencies = ["dom", "history"];
+    static dependencies = ["dom", "history", "split"];
     static defaultConfig = {
         allowFile: true,
     };
@@ -43,8 +44,14 @@ export class FilePlugin extends Plugin {
                 },
             }),
         selectors_for_feff_providers: () => ".o_file_box",
+        after_insert_handlers: this.afterFileInsert.bind(this),
         functional_empty_node_predicates: (node) =>
             node?.nodeName === "SPAN" && node.classList.contains("o_file_box"),
+        is_node_editable_predicates: (node) => {
+            if (node?.nodeName === "SPAN" && node.classList.contains("o_file_box")) {
+                return false;
+            }
+        },
     };
 
     get recordInfo() {
@@ -88,5 +95,17 @@ export class FilePlugin extends Plugin {
         });
         const { name: filename, mimetype, id } = attachment;
         return renderStaticFileBox(filename, mimetype, url, id);
+    }
+
+    afterFileInsert(nodes) {
+        const fileBox = nodes.find(
+            (node) => node?.nodeName === "SPAN" && node.classList.contains("o_file_box")
+        );
+        if (fileBox) {
+            this.dependencies.split.splitAroundUntil(fileBox, closestBlock(fileBox));
+            const block = closestBlock(fileBox);
+            block.childNodes.forEach((child) => child.remove());
+            block.appendChild(fileBox);
+        }
     }
 }
