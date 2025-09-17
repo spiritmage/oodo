@@ -237,4 +237,26 @@
             <t t-esc="option.emoji.shortcodes.join(' ')"/>
         </em>
     </t>
+
+    <t t-name="mail.Suggestion.Partner">
+        <a t-att-href="href" t-att-data-oe-id="partnerId" data-oe-model="res.partner" target="_blank" contenteditable="false" draggable="false"
+           class="o_mail_redirect">@<t t-esc="displayName"/>
+        </a>
+    </t>
+
+    <t t-name="mail.Suggestion.Special">
+        <a t-att-href="href" target="_blank" contenteditable="false" draggable="false" class="o-discuss-mention">@<t t-esc="label"/>
+        </a>
+    </t>
+
+    <t t-name="mail.Suggestion.Role">
+        <a t-att-href="href" t-att-data-oe-id="roleId" data-oe-model="res.role" target="_blank" contenteditable="false" draggable="false"
+           class="o-discuss-mention">@<t t-esc="displayName"/>
+        </a>
+    </t>
+
+    <t t-name="mail.Suggestion.Thread">
+        <a t-att-href="href" t-att-class="className" t-att-data-oe-id="threadId" data-oe-model="discuss.channel" target="_blank" contenteditable="false" draggable="false" t-out="displayName"/>
+    </t>
+
 </templates>
