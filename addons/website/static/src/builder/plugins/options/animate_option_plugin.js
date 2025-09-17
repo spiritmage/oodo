@@ -63,7 +63,7 @@ export class AnimateOptionPlugin extends Plugin {
         normalize_handlers: this.normalize.bind(this),
         clean_for_save_handlers: this.cleanForSave.bind(this),
         unsplittable_node_predicates: (node) => node.classList?.contains("o_animated_text"),
-        collapsed_selection_toolbar_predicate: (selectionData) =>
+        is_toolbar_visible_override: (selectionData) =>
             !!closestElement(
                 selectionData.editableSelection.commonAncestorContainer,
                 ".o_animated_text"

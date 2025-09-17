@@ -53,7 +53,7 @@ export class HighlightPlugin extends Plugin {
         },
         format_class_predicates: (className) => className.startsWith("o_text_highlight"),
         selectionchange_handlers: this.updateSelectedHighlight.bind(this),
-        collapsed_selection_toolbar_predicate: (selectionData) =>
+        is_toolbar_visible_override: (selectionData) =>
             !!closestElement(selectionData.editableSelection.anchorNode, ".o_text_highlight"),
         remove_all_formats_handlers: () => {
             // we rely on the normalize handler to start it again
