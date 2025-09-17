@@ -102,6 +102,7 @@ import wUtils from '@website/js/utils';
         start: function () {
             // Reset the form first, as it is still filled when coming back
             // after a redirect.
+            this.validateFormModel();
             this.resetForm();
 
             // Prepare visibility data and update field visibilities
@@ -490,6 +491,35 @@ import wUtils from '@website/js/utils';
                     error.status && error.status === 413 ? _t("Uploaded file is too large.") : "",
                 );
             });
+        },
+
+        validateFormModel: async function () {
+            if(!await user.hasGroup('website.group_website_designer')){
+                return;
+            }
+
+            let exists = false;
+            const modelName = this.el.dataset.model_name;
+
+            try {
+                exists = await this.orm.searchCount(modelName, []);
+            } catch {
+                exists = false;
+            }
+
+            if (!exists) {
+                const message = _t(
+                    "Please remove this form because its linked model is not available."
+                );
+                this.__started.then(() => {
+                    const newNode = renderToElement('website.s_website_form_status_error', { message });
+                    const result = this.el.querySelector('#s_website_form_result, #o_website_form_result');
+                    if (result) {
+                        result.innerHTML = '';
+                        result.appendChild(newNode);
+                    }
+                });
+            }
         },
 
         /**

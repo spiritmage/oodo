@@ -736,7 +736,7 @@ options.registry.WebsiteFormEditor = FormEditor.extend({
      * @override
      */
     _renderCustomXML: function (uiFragment) {
-        if (this.modelCantChange) {
+        if (this.modelCantChange || !this.activeForm) {
             return;
         }
         // Add Action select
