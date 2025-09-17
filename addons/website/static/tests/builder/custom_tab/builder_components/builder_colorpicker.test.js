@@ -248,3 +248,37 @@ test("should apply transparent color if no color is defined", async () => {
     expect(":iframe .test-options-target").toHaveAttribute("data-color");
     expect.verifySteps(["getValue"]);
 });
+
+test("should open the last used tab", async () => {
+    addOption({
+        selector: ".test-options-target",
+        template: xml`<BuilderColorPicker styleAction="'background-color'"/>`,
+    });
+    await setupWebsiteBuilder(`<div class="test-options-target">b</div>`);
+    await contains(":iframe .test-options-target").click();
+    expect(".options-container").toBeDisplayed();
+
+    await contains(".we-bg-options-container .o_we_color_preview").click();
+    expect(".theme-tab.active").toHaveCount(1);
+
+    await click(".custom-tab");
+    await animationFrame();
+    await click(".o_red_input");
+    await press("enter");
+    await press("escape");
+    await animationFrame();
+    await contains(".we-bg-options-container .o_we_color_preview").click();
+    expect(".custom-tab.active").toHaveCount(1);
+
+    await click(".gradient-tab");
+    await animationFrame();
+    await click(".o_gradient_color_button");
+    await animationFrame();
+    await contains(".we-bg-options-container .o_we_color_preview").click();
+    expect(".gradient-tab.active").toHaveCount(1);
+
+    await click("button[title='Reset']");
+    await animationFrame();
+    await contains(".we-bg-options-container .o_we_color_preview").click();
+    expect(".theme-tab.active").toHaveCount(1);
+});
