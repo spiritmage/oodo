@@ -226,9 +226,30 @@ export class LinkPopover extends Component {
             }
         };
         useExternalListener(this.props.document, "pointerdown", onPointerDown);
+        useExternalListener(this.props.document, "keydown", this.onKeyDownFocus);
         if (this.props.document !== document) {
-            // Listen to pointerdown outside the iframe
+            // Listen to pointerdown & keydown outside the iframe
             useExternalListener(document, "pointerdown", onPointerDown);
+            useExternalListener(document, "keydown", this.onKeyDownFocus);
+        }
+    }
+
+    onKeyDownFocus(ev) {
+        if (ev.key == "Tab" && this.editingWrapper?.el) {
+            const focusableElements = [
+                ...this.editingWrapper.el.querySelectorAll("input, select, button:not([disabled])"),
+            ];
+
+            const firstEl = focusableElements?.[0];
+            const lastEl = focusableElements?.at(-1);
+
+            if (
+                (ev.shiftKey && document.activeElement === firstEl) ||
+                (!ev.shiftKey && document.activeElement === lastEl)
+            ) {
+                ev.preventDefault();
+                (ev.shiftKey ? lastEl : firstEl).focus();
+            }
         }
     }
 
