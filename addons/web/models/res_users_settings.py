@@ -13,6 +13,10 @@ class ResUsersSettings(models.Model):
             res['embedded_actions_config_ids'] = self.embedded_actions_config_ids._embedded_action_settings_format()
         return res
 
+    def get_embedded_actions_settings(self):
+        self.ensure_one()
+        return self.embedded_actions_config_ids._embedded_action_settings_format()
+
     def get_embedded_actions_setting(self, action_id, res_id):
         self.ensure_one()
         embedded_actions_config = self.env['res.users.settings.embedded.action'].search([

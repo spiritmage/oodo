@@ -78,4 +78,17 @@ export class ProjectProjectFormController extends FormControllerWithHTMLExpander
             }
         }
     }
+
+    /**
+     * @override
+     */
+    async onRecordDuplicated(originalRecords, newRecords) {
+        await super.onRecordDuplicated(...arguments);
+        const embeddedSettings = await this.orm.call(
+            "res.users.settings",
+            "get_embedded_actions_settings",
+            [user.settings.id]
+        );
+        user.updateUserSettings("embedded_actions_config_ids", embeddedSettings);
+    }
 }

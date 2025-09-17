@@ -369,6 +369,7 @@ export class FormController extends Component {
                 onWillSaveRecord: this.onWillSaveRecord.bind(this),
                 onRecordSaved: this.onRecordSaved.bind(this),
                 onWillDisplayOnchangeWarning: this.onWillDisplayOnchangeWarning.bind(this),
+                onRecordDuplicated: this.onRecordDuplicated.bind(this),
             },
             useSendBeaconToSaveUrgently: true,
         };
@@ -414,6 +415,12 @@ export class FormController extends Component {
      * @param {Record} record
      */
     async onWillSaveRecord() {}
+
+    /**
+     * @param {Record} originalRecord
+     * @param {Record} newRecord
+     */
+    async onRecordDuplicated(originalRecord, newRecord) {}
 
     async onSaveError(error, { discard, retry }, leaving) {
         const suggestedCompany = error.data?.context?.suggested_company;

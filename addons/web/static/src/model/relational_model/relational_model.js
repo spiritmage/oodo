@@ -103,6 +103,8 @@ const DEFAULT_HOOKS = {
     onWillDisplayOnchangeWarning: () => {},
     /** @type {(changes: Object, validRecords: RelationalRecord[]) => any} */
     onAskMultiSaveConfirmation: () => true,
+    /** @type {(originalRecords: RelationalRecord[], newRecords: RelationalRecord[]) => any} */
+    onRecordDuplicated: () => {},
 };
 
 rpcBus.addEventListener("RPC:RESPONSE", (ev) => {
