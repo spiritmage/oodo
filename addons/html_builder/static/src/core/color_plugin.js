@@ -7,8 +7,8 @@ export class ColorPlugin extends EditorColorPlugin {
     }
 
     getPropsForColorSelector(type) {
-        const props = {...super.getPropsForColorSelector(type)};
-        props.themeColorPrefix = "hb-cp-";
+        const props = { ...super.getPropsForColorSelector(type) };
+        props.cssVarColorPrefix = "hb-cp-";
         return props;
     }
 }
