@@ -50,11 +50,12 @@ class EventSaleReport(models.Model):
         tools.drop_view_if_exists(self._cr, self._table)
         self._cr.execute('CREATE OR REPLACE VIEW %s AS (%s);' % (self._table, self._query()))
 
-    def _query(self, with_=None, select=None, join=None, group_by=None):
+    def _query(self, with_=None, select=None, join=None, group_by=None, where=None):
         return "\n".join([
             self._with_clause(*(with_ or [])),
             self._select_clause(*(select or [])),
             self._from_clause(*(join or [])),
+            self._where_clause(*(where or [])),
             self._group_by_clause(*(group_by or []))
         ])
 
@@ -125,3 +126,7 @@ LEFT JOIN sale_order_line ON sale_order_line.id = event_registration.sale_order_
         return """
 GROUP BY
     """ + ',\n    '.join(group_by) if group_by else ''
+
+    def _where_clause(self, *where):
+        return """
+WHERE """ + ',\n    '.join(where) if where else ''

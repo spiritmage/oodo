@@ -9,5 +9,5 @@ class EventSaleReport(models.Model):
 
     is_published = fields.Boolean('Published Events', readonly=True)
 
-    def _select_clause(self, *select):
-        return super()._select_clause('event_event.is_published as is_published', *select)
+    def _query(self, with_=None, select=None, join=None, group_by=None, where=None):
+        return super()._query(select=['event_event.is_published as is_published'] + (select or []))
