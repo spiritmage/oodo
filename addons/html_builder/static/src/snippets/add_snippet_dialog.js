@@ -5,6 +5,7 @@ import { Dialog } from "@web/core/dialog/dialog";
 import { getActiveHotkey } from "@web/core/hotkeys/hotkey_service";
 import { localization } from "@web/core/l10n/localization";
 import { getFirstAndLastTabableElements } from "@web/core/ui/ui_service";
+import { cookie } from "@web/core/browser/cookie";
 import { useChildRef } from "@web/core/utils/hooks";
 import { SnippetViewer } from "./snippet_viewer";
 
@@ -56,8 +57,10 @@ export class AddSnippetDialog extends Component {
                 });
             }
 
+            const colorScheme = cookie.get("color_scheme");
             const iframeDocument = this.iframeRef.el.contentDocument;
             iframeDocument.body.parentElement.classList.add("o_add_snippets_preview");
+            iframeDocument.body.parentElement.setAttribute("data-bs-theme", colorScheme);
             iframeDocument.body.style.setProperty("direction", localization.direction);
             iframeDocument.body.tabIndex = "-1";
             iframeDocument.addEventListener("keydown", this.onIframeDocumentKeydown.bind(this));
