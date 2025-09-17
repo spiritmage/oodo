@@ -30,6 +30,8 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
 
         onWillStart(async () => {
             this._baseContext = { ...this.model.config.context }; // For resetting when suggest is off
+            this._firstEffectRun = true;
+            this._firstEffectRun2 = true;
         });
 
         // On every UI change reorder grid if it is not ordered
@@ -57,7 +59,10 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
 
         useEffect(
             () => {
-                this._debouncedKanbanReload();
+                if (this.state.suggestToggle.isOn && !this._firstEffectRun2) {
+                    this._debouncedKanbanReload(); // Don't reload on first load if suggest off
+                }
+                this._firstEffectRun2 = false;
             },
             () => [this.state.basedOn, this.state.numberOfDays, this.state.percentFactor]
         );
@@ -66,7 +71,10 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
             () => {
                 const isOn = this.state.suggestToggle.isOn;
                 const rld = this._toggleFilters(["suggested", "products_in_purchase_order"], isOn);
-                this._kanbanReload(!rld); // Filter changes trigger reload on their own
+                if (!this._firstEffectRun) {
+                    this._kanbanReload(!rld); // Filter changes trigger reload on their own
+                }
+                this._firstEffectRun = false;
             },
             () => [this.state.suggestToggle.isOn]
         );
