@@ -10,7 +10,7 @@ from odoo.exceptions import UserError, ValidationError
 
 from odoo.addons.payment import utils as payment_utils
 from odoo.addons.payment_stripe import utils as stripe_utils
-from odoo.addons.payment_stripe.const import STATUS_MAPPING, PAYMENT_METHOD_TYPES
+from odoo.addons.payment_stripe.const import CURRENCY_DECIMALS, PAYMENT_METHOD_TYPES, STATUS_MAPPING
 from odoo.addons.payment_stripe.controllers.main import StripeController
 
 
@@ -117,7 +117,7 @@ class PaymentTransaction(models.Model):
                     'line_items[0][price_data][currency]': self.currency_id.name,
                     'line_items[0][price_data][product_data][name]': self.reference,
                     'line_items[0][price_data][unit_amount]': payment_utils.to_minor_currency_units(
-                        self.amount, self.currency_id
+                        self.amount, self.currency_id, CURRENCY_DECIMALS.get(self.currency_id.name)
                     ),
                     'line_items[0][quantity]': 1,
                     'payment_intent_data[description]': self.reference,
@@ -272,7 +272,9 @@ class PaymentTransaction(models.Model):
         :rtype: dict
         """
         payment_intent_payload = {
-            'amount': payment_utils.to_minor_currency_units(self.amount, self.currency_id),
+            'amount': payment_utils.to_minor_currency_units(
+                self.amount, self.currency_id, CURRENCY_DECIMALS.get(self.currency_id.name)
+            ),
             'currency': self.currency_id.name.lower(),
             'description': self.reference,
             'capture_method': 'manual' if self.provider_id.capture_manually else 'automatic',
@@ -306,6 +308,7 @@ class PaymentTransaction(models.Model):
                 'amount': payment_utils.to_minor_currency_units(
                     -refund_tx.amount,  # Refund transactions' amount is negative, inverse it.
                     refund_tx.currency_id,
+                    CURRENCY_DECIMALS.get(refund_tx.currency_id.name),
                 ),
             }
         )
