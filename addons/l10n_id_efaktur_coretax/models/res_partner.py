@@ -15,8 +15,8 @@ class Partner(models.Model):
     # document selection
     l10n_id_buyer_document_type = fields.Selection([
         ('TIN', 'TIN'),
-        ('NIK', 'NIK'),
+        ('National ID', 'NIK'),
         ('Passport', 'Passport'),
-        ('Other', 'Others')
+        ('Other ID', 'Others')
     ], default='TIN', string="Document Type")
     l10n_id_buyer_document_number = fields.Char(string="Document Number")
