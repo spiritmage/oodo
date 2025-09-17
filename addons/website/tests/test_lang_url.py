@@ -63,6 +63,7 @@ class TestLangUrl(HttpCase):
             if match:
                 session_info = json.loads(session_info_str[:-1])
                 self.assertEqual(session_info['user_context']['lang'], 'en_US', "ensure english was loaded")
+                self.assertEqual(session_info['bundle_params']['lang'], 'en_US', "ensure bundle use english")
                 break
         else:
             raise ValueError('Session info not found in web page')
@@ -79,6 +80,15 @@ class TestLangUrl(HttpCase):
         if 'lang="fr-FR"' not in r.text:
             doc = lxml.html.document_fromstring(r.text)
             self.assertEqual(doc.get('lang'), 'fr-FR', "Ensure contactus did not soft crash + loaded in correct lang")
+
+        for line in r.text.splitlines():
+            _, match, session_info_str = line.partition('odoo.__session_info__ = ')
+            if match:
+                session_info = json.loads(session_info_str[:-1])
+                self.assertEqual(session_info['bundle_params']['lang'], 'fr_FR', "ensure bundle use french")
+                break
+        else:
+            raise ValueError('Session info not found in web page')
 
     def test_05_invalid_ipv6_url(self):
         view = self.env['ir.ui.view'].create({
