@@ -98,3 +98,28 @@ class ResourceResource(models.Model):
                 self.env['resource.calendar.attendance']
             )])
         return calendars_within_period_per_resource
+
+    def _is_fully_flexible_at(self, date_start, date_end):
+        fully_flexible_resources = defaultdict(lambda: self.env['resource.resource'])
+        resource_employees = self.env['hr.employee'].search([('resource_id', 'in', self.ids)])
+        valid_versions = self.env['hr.version'].sudo().search([
+            ('employee_id', 'in', resource_employees.ids),
+            '|',
+            ('contract_date_start', '<=', date_start.date()),
+            ('contract_date_start', '=', False),
+            '|',
+            ('contract_date_end', '>=', date_end.date()),
+            ('contract_date_end', '=', False),
+            '|',
+            ('date_version', '<=', date_start.date()),
+            ('date_version', '=', False),
+        ])
+        for resource in self:
+            resource_employee = resource_employees.filtered(lambda e: e.resource_id.id == resource.id)
+            resource_versions = valid_versions.filtered(lambda v: v in resource_employee.sudo().version_ids).sorted('date_version')
+            if not resource_versions:
+                fully_flexible_resources[resource] = False
+                continue
+            version = resource_versions[len(resource_versions) - 1]
+            fully_flexible_resources[resource] = not version.resource_calendar_id
+        return fully_flexible_resources
