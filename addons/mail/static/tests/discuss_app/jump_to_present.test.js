@@ -3,6 +3,7 @@ import {
     click,
     contains,
     defineMailModels,
+    focus,
     insertText,
     onRpcBefore,
     openDiscuss,
@@ -259,4 +260,24 @@ test("show jump to present banner after scrolling up 10 messages", async () => {
     // scroll to around 10th message before newest
     await scroll(".o-mail-Thread", queryFirst(".o-mail-Thread").scrollTop - 5 * messageHeight);
     await contains("[title='Jump to Present']");
+});
+
+test("focus composer after jump to present", async () => {
+    const pyEnv = await startServer();
+    const channelId = pyEnv["discuss.channel"].create({ name: "General" });
+    pyEnv["mail.message"].create(
+        [...Array(40).keys()].map((i) => ({
+            body: `<p>Non Empty Message ${i}</p>`,
+            message_type: "comment",
+            model: "discuss.channel",
+            res_id: channelId,
+        }))
+    );
+    await start();
+    await openDiscuss(channelId);
+    await scroll(".o-mail-Thread", 0);
+    await focus(".o-mail-Discuss-threadName");
+    await contains(".o-mail-Composer-input:not(:focus)");
+    await click("[title='Jump to Present']");
+    await contains(".o-mail-Composer-input:focus");
 });
