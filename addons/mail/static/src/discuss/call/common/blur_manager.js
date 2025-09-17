@@ -22,6 +22,7 @@ export class BlurManager {
     canvasBlur = document.createElement("canvas");
     canvasMask = document.createElement("canvas");
     canvasStream;
+    fps = 30;
     isVideoDataLoaded = false;
     rejectStreamPromise;
     resolveStreamPromise;
@@ -36,6 +37,7 @@ export class BlurManager {
      */
     stream;
     video = document.createElement("video");
+    worker;
 
     constructor(
         stream,
@@ -57,6 +59,16 @@ export class BlurManager {
             rejectStreamPromise,
             resolveStreamPromise,
         });
+        try {
+            this.worker = new Worker("/mail/static/src/discuss/call/common/blur_worker.js");
+            this.worker.onmessage = (e) => this._handleWorkerMessage(e);
+            this.worker.onerror = () => {
+                this._terminateWorker();
+                this._requestFrame();
+            };
+        } catch {
+            this.worker = null;
+        }
         this.video.srcObject = stream;
         this.video.load();
         this.selfieSegmentation.setOptions({
@@ -75,11 +87,34 @@ export class BlurManager {
         this.selfieSegmentation.reset();
         closeStream(this.canvasStream);
         this.canvasStream = null;
+        this._terminateWorker();
         if (this.rejectStreamPromise) {
             this.rejectStreamPromise(
                 new Error("The source stream was removed before the beginning of the blur process")
             );
         }
+    }
+
+    /**
+     * @private
+     * @param {MessageEvent} e
+     */
+    async _handleWorkerMessage(e) {
+        if (e.data.command === "tick") {
+            await this._onFrame();
+            this.worker.postMessage({ command: "processFrame" });
+        }
+    }
+
+    /**
+     * @private
+     */
+    _terminateWorker() {
+        if (this.worker) {
+            this.worker.postMessage({ command: "stop" });
+            this.worker.terminate();
+        }
+        this.worker = null;
     }
 
     _drawWithCompositing(image, compositeOperation) {
@@ -92,24 +127,21 @@ export class BlurManager {
      */
     _onVideoPlay() {
         this.isVideoDataLoaded = true;
-        this._requestFrame();
+        if (this.worker) {
+            this.worker.postMessage({ command: "start", fps: this.fps });
+        } else {
+            this._requestFrame();
+        }
     }
 
     /**
      * @private
      */
     async _onFrame() {
-        if (!this.selfieSegmentation) {
-            return;
-        }
-        if (!this.video) {
-            return;
-        }
-        if (!this.isVideoDataLoaded) {
+        if (!this.selfieSegmentation || !this.video || !this.isVideoDataLoaded) {
             return;
         }
         await this.selfieSegmentation.send({ image: this.video });
-        browser.setTimeout(() => this._requestFrame(), Math.floor(1000 / 30)); // 30 fps
     }
 
     /**
@@ -127,15 +159,22 @@ export class BlurManager {
         this._drawWithCompositing(this.canvasMask, "destination-in");
         this._drawWithCompositing(this.canvasBlur, "destination-over");
         this.canvas.getContext("2d").restore();
+        if (this.resolveStreamPromise) {
+            this.resolveStreamPromise(this.canvasStream);
+            this.resolveStreamPromise = null;
+        }
     }
 
     /**
      * @private
      */
     _requestFrame() {
+        if (!this.isVideoDataLoaded) {
+            return;
+        }
         browser.requestAnimationFrame(async () => {
             await this._onFrame();
-            this.resolveStreamPromise(this.canvasStream);
+            browser.setTimeout(() => this._requestFrame(), Math.floor(1000 / (this.fps || 30)));
         });
     }
 }
