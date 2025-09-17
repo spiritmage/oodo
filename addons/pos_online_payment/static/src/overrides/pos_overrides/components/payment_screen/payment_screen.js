@@ -122,6 +122,13 @@ patch(PaymentScreen.prototype, {
                             `${this.pos.session._base_url}/pos/pay/${this.currentOrder.id}?access_token=${this.currentOrder.access_token}`
                         ),
                         orderName: this.currentOrder.name,
+                        onForcePaymentSync: async () => {
+                            this.pos.data.call(
+                                "payment.transaction",
+                                "manual_cron_post_process",
+                                []
+                            );
+                        },
                     };
                     this.currentOrder.onlinePaymentData = onlinePaymentData;
                     const qrCodePopupCloser = this.dialog.add(

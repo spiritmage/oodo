@@ -8,5 +8,6 @@ export class OnlinePaymentPopup extends Component {
         formattedAmount: String,
         orderName: String,
         close: Function,
+        onForcePaymentSync: { type: Function, optional: true },
     };
 }

@@ -29,6 +29,10 @@ class PaymentTransaction(models.Model):
         super()._post_process()
         self._process_pos_online_payment()
 
+    @api.model
+    def manual_cron_post_process(self):
+        self._cron_post_process()
+
     def _process_pos_online_payment(self):
         for tx in self:
             if tx and tx.pos_order_id and tx.state in ('authorized', 'done') and not tx.payment_id.pos_order_id:

@@ -6,6 +6,9 @@
             <img class="w-50 pb-3" t-att-src="props.qrCode" alt="QR Code to pay"/>
             <div class="amount">Amount: <t t-esc="props.formattedAmount"/></div>
             <div>Order reference: <t t-esc="props.orderName"/></div>
+            <t t-if="props.onForcePaymentSync">
+                <button class="btn btn-primary mt-3" t-on-click="props.onForcePaymentSync">Force payment synchronization</button>
+            </t>
         </Dialog>
     </t>
 </templates>
