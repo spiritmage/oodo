@@ -272,32 +272,14 @@ export function addBuilderPlugin(Plugin) {
     });
 }
 
-export function addBuilderOption({
-    selector,
-    exclude,
-    applyTo,
-    template,
-    OptionComponent,
-    sequence,
-    cleanForSave,
-    props,
-}) {
+export function addBuilderOption(Option) {
     const pluginId = uniqueId("test-option");
-    const option = {
-        OptionComponent: OptionComponent,
-        template,
-        selector,
-        exclude,
-        applyTo,
-        cleanForSave,
-        props,
-    };
 
     const P = {
         [pluginId]: class extends Plugin {
             static id = pluginId;
             resources = {
-                builder_options: sequence ? withSequence(sequence, option) : option,
+                builder_options: Option,
             };
         },
     }[pluginId];

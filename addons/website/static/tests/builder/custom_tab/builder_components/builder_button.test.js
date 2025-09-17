@@ -798,7 +798,6 @@ class SubTestOption extends BaseOptionComponent {
             <BuilderButton classAction="'actionClass'">actionClass</BuilderButton>
         </BuilderContext>
     `;
-    static props = {};
     setup() {
         super.setup();
         this.domState = useDomState((el) => ({
@@ -814,7 +813,6 @@ class TestOption extends BaseOptionComponent {
             <SubTestOption/>
         </BuilderContext>
     `;
-    static props = {};
     static components = {
         SubTestOption,
     };
