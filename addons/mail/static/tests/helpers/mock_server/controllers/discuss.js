@@ -28,6 +28,9 @@ patch(MockServer.prototype, {
             }
             return this._mockIrAttachment_attachmentFormat([attachmentId])[0];
         }
+        if (route === "/mail/rtc/session/notify_call_members") {
+            return true;
+        }
         return super.performRPC(...arguments);
     },
     /**
