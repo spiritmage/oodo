@@ -20,7 +20,7 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
             numberOfDays: this.props.context.vendor_suggest_days,
             basedOn: this.props.context.vendor_suggest_based_on,
             percentFactor: this.props.context.vendor_suggest_percent,
-            poState: this.props.context.po_state,
+            poState: this.props.context.product_catalog_order_state,
             totalEstimatedPrice: 0.0,
             currencyId: this.props.context.product_catalog_currency_id,
             digits: this.props.context.product_catalog_digits,
@@ -91,7 +91,7 @@ export class PurchaseSuggestCatalogKanbanController extends ProductCatalogKanban
             await this.model.orm.call(
                 "purchase.order",
                 "action_purchase_order_suggest",
-                [this._baseContext["order_id"], this.env.searchModel.domain],
+                [this._baseContext["product_catalog_order_id"], this.env.searchModel.domain],
                 { context: this._getCatalogContext() }
             );
             const rld = this._toggleFilters(["suggested", "products_in_purchase_order"], true);
