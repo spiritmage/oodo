@@ -1,6 +1,13 @@
 import { Component, useState } from "@odoo/owl";
 import { useSelfOrder } from "@pos_self_order/app/services/self_order_service";
+<<<<<<< 40f5e872f8e76a42bba6ad1abf2c79c439b6f298
 import { AttributeSelectionHelper } from "./attribute_selection_helper";
+||||||| 9bbbab6c20c373626e05d9fda0fa5d1fb4154494
+import { attributeFlatter, attributeFormatter } from "@pos_self_order/app/utils";
+import { floatIsZero } from "@web/core/utils/numbers";
+=======
+import { floatIsZero } from "@web/core/utils/numbers";
+>>>>>>> 84a35f3a0e2630472c2fdfe7decae40f11b2a8be
 
 export class AttributeSelection extends Component {
     static template = "pos_self_order.AttributeSelection";
@@ -20,10 +27,24 @@ export class AttributeSelection extends Component {
         return this.selectedValues.isValueSelected(attribute, value);
     }
 
+<<<<<<< 40f5e872f8e76a42bba6ad1abf2c79c439b6f298
     selectAttribute(attribute, value) {
         this.selectedValues.selectAttribute(attribute, value, this.props.onSelection);
     }
 
+||||||| 9bbbab6c20c373626e05d9fda0fa5d1fb4154494
+    get attributeSelected() {
+        const flatAttribute = attributeFlatter(this.selectedValues);
+        const customAttribute = this.env.customValues;
+        return attributeFormatter(
+            this.selfOrder.models["product.attribute"].getAllBy("id"),
+            flatAttribute,
+            customAttribute
+        );
+    }
+
+=======
+>>>>>>> 84a35f3a0e2630472c2fdfe7decae40f11b2a8be
     availableAttributeValue(attribute) {
         const isKiosk = this.selfOrder.config.self_ordering_mode === "kiosk";
         const isNoVariantCreation = attribute.attribute_id.create_variant === "no_variant";
