@@ -74,3 +74,57 @@ onRpc("hierarchy_read", function hierarchyRead({ model, args, kwargs }) {
     }
     return records;
 });
+
+onRpc("cycles_in_hierarchy_read", function findCyclesInHierarchy({ model, args, kwargs }) {
+    const [, parentField, order] = args;
+    kwargs.order = order;
+    const result = this.env[model].search([], order);
+    const records = result._records || [];
+
+    // Build parent map: {id: parent_id}
+    const parentMap = { null: null };
+    for (const record of records) {
+        parentMap[record.id] =
+            record[parentField] && record[parentField] !== false ? record[parentField] : null;
+    }
+
+    const visited = new Set();
+    const inCycle = new Set();
+
+    for (const record of records) {
+        const recordId = record.id;
+        if (visited.has(recordId)) {
+            continue;
+        }
+
+        // Floyd's Tortoise and Hare
+        let slow = recordId;
+        let fast = recordId;
+        const firstIteration = true;
+        while (firstIteration) {
+            slow = parentMap[slow];
+            fast = parentMap[parentMap[fast]];
+            if (slow == null || fast == null) {
+                break;
+            }
+            if (slow === fast || inCycle.has(slow) || inCycle.has(fast)) {
+                // Found a cycle, mark all nodes in the cycle
+                let cycleNode = recordId;
+                while (!inCycle.has(cycleNode)) {
+                    inCycle.add(cycleNode);
+                    visited.add(cycleNode);
+                    cycleNode = parentMap[cycleNode];
+                }
+                break;
+            }
+        }
+        // Mark the current traversal as visited
+        let current = recordId;
+        while (current != null && !visited.has(current)) {
+            visited.add(current);
+            current = parentMap[current];
+        }
+    }
+    // Return records that are part of a cycle
+    return records.filter((r) => inCycle.has(r.id));
+});
