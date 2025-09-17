@@ -12,6 +12,7 @@ from odoo.exceptions import AccessError, LockError, UserError
 from odoo.tools import float_is_zero, float_compare
 
 from odoo.addons.l10n_in.models.account_invoice import EDI_CANCEL_REASON
+from odoo.addons.l10n_in.utils import l10n_in_extract_digits, l10n_in_get_hsn_type
 
 _logger = logging.getLogger(__name__)
 try:
@@ -184,7 +185,7 @@ class AccountMove(models.Model):
             message.append(_("- Email: invalid or longer than 100 characters."))
         if partner.phone and not re.match(
             r"^[0-9]{10,12}$",
-            partner.env['account.move']._l10n_in_extract_digits(partner.phone)
+            l10n_in_extract_digits(partner.phone)
         ):
             message.append(_("- Phone number: must be 10–12 digits."))
         if partner.street2 and not re.match(r"^.{3,100}$", partner.street2):
@@ -308,6 +309,17 @@ class AccountMove(models.Model):
             self.message_post(
                 body=Markup("<strong>%s</strong><br>%s") % (_("Following:"), Markup("<br>").join(message))
             )
+        if any(
+            len(line.name.replace("\n", "")) > 300
+            for line in self.invoice_line_ids
+            if line.display_type == 'product' and not line._l10n_in_is_global_discount()
+        ):
+            self.message_post(
+                body=self.env._(
+                    "Some invoice line descriptions exceeded the 300-character "
+                    "limit required for e-invoicing and were automatically truncated."
+                )
+            )
 
     def _l10n_in_edi_cancel_invoice(self):
         if self.l10n_in_edi_error:
@@ -397,7 +409,7 @@ class AccountMove(models.Model):
             if is_overseas is true then pin is 999999 and GSTIN(vat) is URP and Stcd is .
             if pos_state_id is passed then we use set POS
         """
-        zip_digits = self._l10n_in_extract_digits(partner.zip)
+        zip_digits = l10n_in_extract_digits(partner.zip)
         partner_details = {
             'Addr1': partner.street or '',
             'Loc': partner.city or '',
@@ -415,9 +427,9 @@ class AccountMove(models.Model):
                 partner_details['Em'] = partner.email
             if (
                 partner.phone
-                and re.match(r"^[0-9]{10,12}$", self._l10n_in_extract_digits(partner.phone))
+                and re.match(r"^[0-9]{10,12}$", l10n_in_extract_digits(partner.phone))
             ):
-                partner_details['Ph'] = self._l10n_in_extract_digits(partner.phone)
+                partner_details['Ph'] = l10n_in_extract_digits(partner.phone)
         if pos_state_id:
             partner_details['POS'] = pos_state_id.l10n_in_tin or ''
         if set_vat:
@@ -464,8 +476,8 @@ class AccountMove(models.Model):
         in_round = self._l10n_in_round_value
         line_details = {
             'SlNo': str(index),
-            'IsServc': line.product_id.type == 'service' and 'Y' or 'N',
-            'HsnCd': self._l10n_in_extract_digits(line.l10n_in_hsn_code),
+            'IsServc': l10n_in_get_hsn_type(line.l10n_in_hsn_code) == 'service' and 'Y' or 'N',
+            'HsnCd': l10n_in_extract_digits(line.l10n_in_hsn_code),
             'Qty': in_round(quantity or 0.0, 3),
             'Unit': (
                 line.product_uom_id.l10n_in_code
@@ -500,7 +512,7 @@ class AccountMove(models.Model):
             'TotItemVal': in_round((sign * line.balance) + line_tax_details.get('tax_amount', 0.00)),
         }
         if line.name:
-            line_details['PrdDesc'] = line.name.replace("\n", "")
+            line_details['PrdDesc'] = line.name.replace("\n", "")[:300]
         return line_details
 
     def _l10n_in_edi_generate_invoice_json_managing_negative_lines(self, json_payload):
