@@ -8,7 +8,6 @@ import { useService } from "@web/core/utils/hooks";
 import { registry } from "@web/core/registry";
 import { cookie } from "@web/core/browser/cookie";
 import { formatDateTime, serializeDateTime } from "@web/core/l10n/dates";
-import { printerService } from "@point_of_sale/app/services/printer_service";
 import { OrderReceipt } from "@point_of_sale/app/screens/receipt_screen/receipt/order_receipt";
 import { HWPrinter } from "@point_of_sale/app/utils/printer/hw_printer";
 import { renderToElement } from "@web/core/utils/render";
@@ -31,12 +30,12 @@ export class SelfOrder extends Reactive {
 
     async setup(
         env,
-        { notification, router, printer, renderer, barcode, bus_service, dialog, pos_data }
+        { notification, router, printer, renderer, barcode, bus_service, dialog, pos_self_data }
     ) {
         // services
         this.notification = notification;
         this.router = router;
-        this.data = pos_data;
+        this.data = pos_self_data;
         this.env = env;
         this.printer = printer;
         this.renderer = renderer;
@@ -891,7 +890,7 @@ export const selfOrderService = {
     dependencies: [
         "notification",
         "router",
-        "pos_data",
+        "pos_self_data",
         "printer",
         "renderer",
         "barcode",
@@ -903,7 +902,6 @@ export const selfOrderService = {
     },
 };
 
-registry.category("services").add("printer", printerService);
 registry.category("services").add("self_order", selfOrderService);
 
 /**
