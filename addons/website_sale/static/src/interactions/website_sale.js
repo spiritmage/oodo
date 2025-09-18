@@ -18,7 +18,7 @@ export class WebsiteSale extends Interaction {
         },
         '.o_wsale_products_searchbar_form': { 't-on-submit': this.onSubmitSaleSearch },
         '#add_to_cart, .o_we_buy_now, #products_grid .o_wsale_product_btn .a-submit': {
-            't-on-click.prevent': this.onClickAdd,
+            "t-on-click.prevent": this.locked(this.onClickAdd, true),
         },
         '.js_main_product [data-attribute-exclusions]': { 't-on-change': this.onChangeVariant },
         '.o_product_page_reviews_link': { 't-on-click': this.onClickReviewsLink },
