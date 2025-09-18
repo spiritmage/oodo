@@ -850,6 +850,46 @@ Versions:
             # Is probably handled via ir.rule
             raise AccessError(_('You don\'t have the rights to apply second approval on a time off request'))
 
+    def _notify_time_off_officers(self):
+        """Notify time off officers for a single leave record when enabled on its type."""
+        self.ensure_one()
+        company = self.employee_company_id
+        if not company:
+            return
+
+        user_group = self.env.ref('hr_holidays.group_hr_holidays_user')
+        manager_group = self.env.ref('hr_holidays.group_hr_holidays_manager')
+        time_off_officers = (user_group.all_user_ids | manager_group.all_user_ids).filtered(
+            lambda u: company.id in u.company_ids.ids
+        )
+        if not time_off_officers:
+            return
+
+        partner_ids = time_off_officers.mapped('partner_id').ids
+        message_body = Markup(self.env._(
+                '%(intro_message)s<br/><br/>'
+                '<strong>Employee:</strong> %(employee_name)s<br/>'
+                '<strong>Type:</strong> %(leave_type)s<br/>'
+                '<strong>From:</strong> %(date_from)s<br/>'
+                '<strong>To:</strong> %(date_to)s<br/>'
+                '<strong>Duration:</strong> %(duration)s<br/><br/>'
+                '%(action_message)s'
+            )) % {
+                "employee_name": self.employee_id.name,
+                "leave_type": self.holiday_status_id.name,
+                "date_from": self.date_from.strftime('%Y-%m-%d %H:%M') if self.date_from else '',
+                "date_to": self.date_to.strftime('%Y-%m-%d %H:%M') if self.date_to else '',
+                "duration": self.duration_display or '',
+                "intro_message": self.env._('A new time off request has been submitted:'),
+                "action_message": self.env._('Please review and take appropriate action.')
+            }
+        self.message_notify(
+            partner_ids=partner_ids,
+            subject=_('New Time Off Request: %(leave_type)s', leave_type=self.holiday_status_id.name),
+            body=message_body,
+            email_layout_xmlid="mail.mail_notification_layout",
+        )
+
     @api.model_create_multi
     def create(self, vals_list):
         # Override to avoid automatic logging of creation
@@ -878,6 +918,8 @@ Versions:
                 # eg : holidays_user can create a leave request with validation_type = 'manager' for someone else
                 # but they can only write on it if they are leave_manager_id
                 holiday_sudo = holiday.sudo()
+                if holiday.holiday_status_id.notify_time_off_officers and not self.env.context.get('import_file'):
+                    holiday_sudo._notify_time_off_officers()
                 holiday_sudo.add_follower(holiday.employee_id.id)
                 if holiday.validation_type == 'manager':
                     holiday_sudo.message_subscribe(partner_ids=holiday.employee_id.leave_manager_id.partner_id.ids)
