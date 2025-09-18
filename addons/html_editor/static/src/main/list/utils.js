@@ -1,3 +1,4 @@
+import { unwrapContents } from "@html_editor/utils/dom";
 import { getFontSizeOrClass } from "@html_editor/utils/formatting";
 
 export function createList(document, mode) {
@@ -16,25 +17,36 @@ export function insertListAfter(document, afterNode, mode, content = []) {
     list.append(
         ...content.map((c) => {
             const li = document.createElement("LI");
-            let fontSizeStyle;
-            if (c.length === 1 && c[0].tagName === "FONT" && c[0].style.color) {
-                li.style.color = c[0].style.color;
-                li.append(...c[0].childNodes);
-            } else if (
-                c.length === 1 &&
-                c[0].tagName === "SPAN" &&
-                (fontSizeStyle = getFontSizeOrClass(c[0]))
-            ) {
-                if (fontSizeStyle.type === "font-size") {
-                    li.style.fontSize = fontSizeStyle.value;
-                } else if (fontSizeStyle.type === "class") {
-                    li.classList.add(fontSizeStyle.value);
+            if (c[0]?.nodeType === Node.ELEMENT_NODE) {
+                let fontSizeStyle;
+                const unwrapAndUpdateContent = (node, currentContent) => {
+                    if (currentContent[0] === node) {
+                        return unwrapContents(node);
+                    }
+                    unwrapContents(node);
+                    return currentContent;
+                };
+                const fontElements = c[0].matches("font") ? [c[0]] : c[0].querySelectorAll("font");
+                const spanElements = c[0].matches("span") ? [c[0]] : c[0].querySelectorAll("span");
+
+                if (fontElements.length === 1 && fontElements[0].style.color) {
+                    li.style.color = fontElements[0].style.color;
+                    c = unwrapAndUpdateContent(fontElements[0], c);
                 }
-                li.style.listStylePosition = "inside";
-                li.append(...c[0].childNodes);
-            } else {
-                li.append(...[].concat(c));
+                if (
+                    spanElements.length === 1 &&
+                    (fontSizeStyle = getFontSizeOrClass(spanElements[0]))
+                ) {
+                    if (fontSizeStyle.type === "font-size") {
+                        li.style.fontSize = fontSizeStyle.value;
+                    } else if (fontSizeStyle.type === "class") {
+                        li.classList.add(fontSizeStyle.value);
+                    }
+                    li.style.listStylePosition = "inside";
+                    c = unwrapAndUpdateContent(spanElements[0], c);
+                }
             }
+            li.append(...[].concat(c));
             return li;
         })
     );
