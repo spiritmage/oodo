@@ -103,3 +103,7 @@ class TestTaxesGlobalDiscountPOS(TestTaxCommonPOS, TestTaxesGlobalDiscount):
         self.assert_pos_orders_and_invoices('test_taxes_l10n_be_pos_global_discount_round_globally_price_included', [
             round_globally_included_tests[0],
         ])
+
+    def test_pos_global_discount_sell_and_refund(self):
+        self.main_pos_config.open_ui()
+        self.start_pos_tour('test_pos_global_discount_sell_and_refund')
