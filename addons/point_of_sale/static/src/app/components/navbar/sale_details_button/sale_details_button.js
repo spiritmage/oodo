@@ -18,12 +18,16 @@ export async function handleSaleDetails(pos, hardwareProxy, dialog) {
             formatCurrency: pos.env.utils.formatCurrency,
         })
     );
-    const { successful, message } = await hardwareProxy.printer.printReceipt(report);
-    if (!successful) {
-        dialog.add(AlertDialog, {
-            title: message.title,
-            body: message.body,
-        });
+    if (hardwareProxy.printer) {
+        const { successful, message } = await hardwareProxy.printer.printReceipt(report);
+        if (!successful) {
+            dialog.add(AlertDialog, {
+                title: message.title,
+                body: message.body,
+            });
+        }
+    } else {
+        await pos.downloadSessionReport(report);
     }
 }
 export class SaleDetailsButton extends Component {
