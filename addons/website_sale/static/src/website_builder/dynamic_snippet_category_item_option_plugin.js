@@ -36,6 +36,7 @@ class SetCategoryImageAction extends BuilderAction {
                     attachment_id: selectedMedia[0]['id'],
                 });
                 if (!(selectedImageEl instanceof HTMLImageElement)) return;
+                selectedImageEl.setAttribute('name', 'category_image');
                 categoryImage.replaceWith(selectedImageEl);
                 this.dependencies['builderOptions'].updateContainers(selectedImageEl);
             },
