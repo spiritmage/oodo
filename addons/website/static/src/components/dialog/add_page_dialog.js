@@ -461,8 +461,7 @@ export class AddPageDialog extends Component {
     getCssLinkEls() {
         if (!this.cssLinkEls) {
             this.cssLinkEls = new Promise((resolve) => {
-                const container = document.querySelector(".o_website_preview .o_iframe_container");
-                const iframe = container?.lastElementChild;
+                const iframe = document.querySelector(".o_website_preview iframe:nth-of-type(2)");
                 if (iframe?.contentDocument.body.getAttribute("is-ready") === "true") {
                     // If there is a fully loaded website preview, use it.
                     resolve(iframe.contentDocument.head.querySelectorAll("link[type='text/css']"));
