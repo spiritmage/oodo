@@ -27,8 +27,14 @@ class IrActionsReport(models.Model):
         orders = self.env['sale.order'].browse(res_ids)
 
         for order in orders:
+<<<<<<< 250e9054aeb04ab2ce17bb56f7af65fe215972e3
             if order.state == 'sale':
                 continue
+||||||| 556cd4efdf6ff05685d6984bab9be9eb4c2a256a
+=======
+            if order.id not in result or 'stream' not in result[order.id]:
+                continue
+>>>>>>> 79b7f6a549eacae3a6df62149a9163e5c90020ed
             initial_stream = result[order.id]['stream']
             if initial_stream:
                 quotation_documents = order.quotation_document_ids
