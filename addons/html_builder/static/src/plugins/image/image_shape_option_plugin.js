@@ -2,7 +2,12 @@ import { Plugin } from "@html_editor/plugin";
 import { registry } from "@web/core/registry";
 import { DEFAULT_PALETTE } from "@html_editor/utils/color";
 import { getShapeURL } from "@html_builder/plugins/image/image_helpers";
-import { activateCropper, createDataURL, loadImage } from "@html_editor/utils/image_processing";
+import {
+    activateCropper,
+    createDataURL,
+    loadImage,
+    loadImageInfo,
+} from "@html_editor/utils/image_processing";
 import { getValueFromVar } from "@html_builder/utils/utils";
 import { imageShapeDefinitions } from "@html_builder/plugins/image/image_shapes_definition";
 import {
@@ -11,6 +16,7 @@ import {
 } from "@html_editor/main/media/image_post_process_plugin";
 import { _t } from "@web/core/l10n/translation";
 import { BuilderAction } from "@html_builder/core/builder_action";
+import { isImageCorsProtected } from "@html_editor/utils/image";
 
 // Regex definitions to apply speed modification in SVG files
 // Note : These regex patterns are duplicated on the server side for
@@ -49,10 +55,21 @@ export class ImageShapeOptionPlugin extends Plugin {
         },
         process_image_warmup_handlers: this.processImageWarmup.bind(this),
         process_image_post_handlers: this.processImagePost.bind(this),
+        hover_effect_allowed_predicates: (el) => this.canHaveHoverEffect(el),
     };
     setup() {
         this.shapeSvgTextCache = {};
         this.imageShapes = this.makeImageShapes();
+    }
+    async canHaveHoverEffect(img) {
+        const dataset = Object.assign({}, img.dataset, await loadImageInfo(img));
+        const isAnimated = dataset.shape && this.isAnimableShape(dataset.shape);
+        return img.tagName === "IMG"
+            ? !this.dependencies.imageToolOption.isDeviceShape(img) &&
+                  !isAnimated &&
+                  this.dependencies.imageToolOption.isImageSupportedForShapes(img, dataset) &&
+                  !(await isImageCorsProtected(img))
+            : null;
     }
     async getShapeSvgText(shapeName) {
         let shapeSvgText = this.shapeSvgTextCache[shapeName];
