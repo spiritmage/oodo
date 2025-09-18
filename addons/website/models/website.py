@@ -1572,6 +1572,18 @@ class Website(models.Model):
         sitemap_endpoint_done = set()
 
         for rule in router.iter_rules():
+            if (
+                'sitemap' in rule.endpoint.routing
+                and rule.endpoint.routing['sitemap'] is True
+                and "request.redirect" in inspect.getsource(rule.endpoint.func)
+            ):
+                logger.warning(
+                    "Sitemap for controller %s (%s) is set to True but the endpoint performs a redirect, "
+                    "please set it to False or a function returning the URLs to include in the sitemap.",
+                    rule.endpoint,
+                    rule.endpoint.func,
+                )
+
             if 'sitemap' in rule.endpoint.routing and rule.endpoint.routing['sitemap'] is not True:
                 endpoint_func = rule.endpoint.func
                 if isinstance(endpoint_func, functools.partial): # follow partial in case of redirect
