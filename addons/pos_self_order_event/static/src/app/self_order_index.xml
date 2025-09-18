@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="pos_self_order.selfOrderIndex" t-inherit-mode="extension">
+        <xpath expr="//Router" position="inside">
+            <t t-set-slot="event_product" route="`/pos-self/${selfOrder.config.id}/event-product/{int:id}`" t-slot-scope="url">
+                <EventProductPage eventTemplate="selfOrder.models['event.event'].get(url.id)"/>
+            </t>
+        </xpath>
+    </t>
+</templates>

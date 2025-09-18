@@ -17,6 +17,15 @@ class PosOrder(models.Model):
         action['domain'] = [('pos_order_id', 'in', self.ids)]
         return action
 
+    def action_pos_order_paid(self):
+        res = super().action_pos_order_paid()
+        events = self.mapped("lines.event_registration_ids.event_id")
+        if events:
+            sessions = self.env["pos.session"].sudo().search([("state", "!=", "closed")])
+            if sessions:
+                sessions.mapped("config_id")._update_events_seats(events)
+        return res
+
     def read_pos_data(self, data, config):
         results = super().read_pos_data(data, config)
         paid_orders = self.filtered_domain([('state', 'in', ['paid', 'done', 'invoiced'])])
