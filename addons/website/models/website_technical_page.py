@@ -45,7 +45,7 @@ class WebsiteTechnicalPage(models.Model):
         values = ", ".join(str(route) for route in routes)
 
         return SQL("""
-            SELECT row_number() OVER () AS id,
+            SELECT row_number() OVER (ORDER BY column1 ASC) AS id,
                 column1 AS name,
                 column2 AS website_url
             FROM (VALUES %s) AS t(column1, column2)
