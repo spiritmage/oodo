@@ -187,6 +187,10 @@ select > option {
     }
 }
 
+.modal-footer button.o-default-button:nth-child(3) {
+    display: none;
+}
+
 // this is to override the property in `web/static/src/webclient/webclient_layout.scss'
 body.modal-open {
     position: initial !important;
