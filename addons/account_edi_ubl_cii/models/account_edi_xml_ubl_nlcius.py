@@ -55,6 +55,14 @@ class AccountEdiXmlUBLNL(models.AbstractModel):
         vals.pop('country_subentity', None)
         return vals
 
+    def _get_partner_party_identification_vals_list(self, partner):
+        # EXTENDS account.edi.xml.ubl_bis3
+        # [UBL-SR-16] Buyer identifier shall occur maximum once
+        if partner.country_code == 'NL' and partner.peppol_endpoint:
+            return [{'id': partner.peppol_endpoint}]
+
+        return super()._get_partner_party_identification_vals_list(partner)
+
     def _get_invoice_line_allowance_vals_list(self, line, tax_values_list=None):
         # EXTENDS account.edi.xml.ubl_bis3
         vals_list = super()._get_invoice_line_allowance_vals_list(line, tax_values_list=tax_values_list)
