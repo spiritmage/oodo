@@ -302,11 +302,15 @@ export class AnimateOptionPlugin extends Plugin {
     getAnimatedText() {
         const selection = this.dependencies.selection.getSelectionData().editableSelection;
         const ancestor = closestElement(selection.commonAncestorContainer, ".o_animated_text");
-        if (
-            ancestor &&
-            (selection.isCollapsed || selection.textContent() === ancestor.textContent)
-        ) {
-            return ancestor;
+        if (ancestor) {
+            // This is needed as both selection.textContent() and ancestor.textContent differ due
+            // to whitespace, indentation, or formatting in the DOM, even if the visible text looks
+            // the same.
+            const selectionText = selection.textContent().replace(/\s+/g, " ").trim();
+            const ancestorText = ancestor.textContent.replace(/\s+/g, " ").trim();
+            if (selection.isCollapsed || selectionText === ancestorText) {
+                return ancestor;
+            }
         }
     }
     isAnimatedTextActive() {
