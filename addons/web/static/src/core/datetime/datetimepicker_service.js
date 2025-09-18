@@ -3,7 +3,7 @@ import { areDatesEqual, formatDate, formatDateTime, parseDate, parseDateTime } f
 import { makePopover } from "../popover/popover_hook";
 import { registry } from "../registry";
 import { ensureArray, zip, zipWith } from "../utils/arrays";
-import { deepCopy, shallowEqual } from "../utils/objects";
+import { shallowEqual } from "../utils/objects";
 import { DateTimePicker } from "./datetime_picker";
 import { DateTimePickerPopover } from "./datetime_picker_popover";
 
@@ -31,11 +31,6 @@ import { DateTimePickerPopover } from "./datetime_picker_popover";
  * }} DateTimePickerServiceParams
  */
 
-/** @type {typeof shallowEqual} */
-function arePropsEqual(obj1, obj2) {
-    return shallowEqual(obj1, obj2, (a, b) => areDatesEqual(a, b) || shallowEqual(a, b));
-}
-
 /**
  * @template {object} T
  * @param {T} obj
@@ -49,6 +44,17 @@ function markValuesRaw(obj) {
         } else {
             copy[key] = value;
         }
+    }
+    return copy;
+}
+
+/**
+ * @param {Record<string, any>} props
+ */
+function stringifyProps(props) {
+    const copy = {};
+    for (const [key, value] of Object.entries(props)) {
+        copy[key] = JSON.stringify(value);
     }
     return copy;
 }
@@ -77,16 +83,22 @@ export const datetimePickerService = {
                  * Wrapper method on the "onApply" callback to only call it when the
                  * value has changed, and set other internal variables accordingly.
                  */
-                function apply() {
-                    const valueCopy = deepCopy(pickerProps.value);
-                    if (areDatesEqual(lastAppliedValue, valueCopy)) {
+                async function apply() {
+                    const { value } = pickerProps;
+                    const stringValue = JSON.stringify(value);
+                    if (
+                        stringValue === lastAppliedStringValue ||
+                        stringValue === stringProps.value
+                    ) {
                         return;
                     }
 
-                    inputsChanged = ensureArray(pickerProps.value).map(() => false);
+                    lastAppliedStringValue = stringValue;
+                    inputsChanged = ensureArray(value).map(() => false);
 
-                    params.onApply?.(pickerProps.value);
-                    lastAppliedValue = valueCopy;
+                    await params.onApply?.(value);
+
+                    stringProps.value = stringValue;
                 }
 
                 function enable() {
@@ -472,13 +484,12 @@ export const datetimePickerService = {
 
                 /** @type {boolean[]} */
                 let inputsChanged = [];
-                /** @type {DateTimePickerProps | null} */
-                let lastInitialProps = null;
-                /** @type {DateTimePickerProps["value"] | null}*/
-                let lastAppliedValue = null;
+                let lastAppliedStringValue = "";
                 /** @type {(() => void) | null} */
                 let restoreTargetMargin = null;
                 let shouldFocus = false;
+                /** @type {Partial<DateTimePickerProps>} */
+                let stringProps = {};
                 /** @type {OwlRef | null} */
                 let targetRef = null;
 
@@ -488,18 +499,17 @@ export const datetimePickerService = {
                     }
 
                     onWillRender(function computeBasePickerProps() {
-                        const nextInitialProps = markValuesRaw(params.pickerProps);
-                        const propsCopy = deepCopy(nextInitialProps);
+                        const nextProps = markValuesRaw(params.pickerProps);
+                        const nextStringProps = stringifyProps(nextProps);
 
-                        if (lastInitialProps && arePropsEqual(lastInitialProps, propsCopy)) {
+                        if (shallowEqual(stringProps, nextStringProps)) {
                             return;
                         }
 
-                        lastInitialProps = propsCopy;
-                        lastAppliedValue = propsCopy.value;
-                        inputsChanged = ensureArray(lastInitialProps.value).map(() => false);
+                        stringProps = nextStringProps;
+                        inputsChanged = ensureArray(nextProps.value).map(() => false);
 
-                        for (const [key, value] of Object.entries(nextInitialProps)) {
+                        for (const [key, value] of Object.entries(nextProps)) {
                             if (
                                 pickerProps[key] !== value &&
                                 !areDatesEqual(pickerProps[key], value)
