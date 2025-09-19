@@ -73,7 +73,7 @@ export class ProductScreen extends Component {
 
         onWillRender(() => {
             // If its a shared order it can be paid from another POS
-            if (this.currentOrder?.state !== "draft") {
+            if (this.currentOrder?.state !== "draft" && !this.fastValidationRunning) {
                 this.pos.addNewOrder();
             }
         });
@@ -401,7 +401,9 @@ export class ProductScreen extends Component {
     }
 
     async fastValidate(paymentMethod) {
+        this.fastValidationRunning = true;
         await this.pos.validateOrderFast(paymentMethod);
+        this.fastValidationRunning = false;
     }
 }
 

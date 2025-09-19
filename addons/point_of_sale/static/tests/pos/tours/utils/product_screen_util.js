@@ -69,7 +69,7 @@ export function checkFloatingOrderCount(expectedCount) {
         },
         {
             content: `check there are ${expectedCount} floating order`,
-            trigger: ".list-container-items .btn",
+            trigger: "body",
             run: () => {
                 const btns = document.querySelectorAll(".list-container-items .btn");
                 if (btns.length !== expectedCount) {

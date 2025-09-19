@@ -941,6 +941,7 @@ registry
                 Dialog.confirm("Open Register"),
                 ProductScreen.clickDisplayedProduct("Desk Organizer"),
                 ProductScreen.clickFastPaymentButton("Bank"),
+                ProductScreen.checkFloatingOrderCount(0),
                 ReceiptScreen.isShown(),
                 ReceiptScreen.clickNextOrder(),
                 ProductScreen.clickDisplayedProduct("Desk Organizer"),
