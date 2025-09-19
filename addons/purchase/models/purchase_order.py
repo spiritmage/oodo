@@ -577,6 +577,18 @@ class PurchaseOrder(models.Model):
             'context': ctx,
         }
 
+    def action_send_mass_mail(self):
+        return {
+            'name': _('Send by mail'),
+            'type': 'ir.actions.act_window',
+            'view_mode': 'form',
+            'res_model': 'mail.compose.message',
+            'target': 'new',
+            'context': {
+                'default_composition_mode': 'mass_mail',
+            },
+        }
+
     def action_acknowledge(self):
         self.acknowledged = True
 
