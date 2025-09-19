@@ -112,6 +112,7 @@ class PosOrder(models.Model):
 
             del order['uuid']
             del order['access_token']
+            order['state'] = 'draft'
             pos_order.write(order)
 
         pos_order._link_combo_items(combo_child_uuids_by_parent_uuid)
