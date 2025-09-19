@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<template id="s_list_group" name="List Group">
+    <div class="s_list_group" data-name="List Group" data-icon="fa-check">
+        <h4 class="mb-3">What you will get</h4>
+        <ul>
+            <li>
+                <i class="me-2 fa fa-check list-icon text-primary p-2 rounded-circle bg-light d-inline-flex align-items-center justify-content-center"></i>
+                Wonderful experience
+            </li>
+            <li>
+                <i class="me-2 fa fa-check list-icon text-primary p-2 rounded-circle bg-light d-inline-flex align-items-center justify-content-center"></i>
+                Quick support
+            </li>
+            <li>
+                <i class="me-2 fa fa-check list-icon text-primary p-2 rounded-circle bg-light d-inline-flex align-items-center justify-content-center"></i>
+                Access to our latest content
+            </li>
+        </ul>
+        <a class="btn btn-primary">Contact Us</a>
+    </div>
+</template>
+
+    <record id="website.s_list_group_000_scss" model="ir.asset">
+        <field name="name">ListGroup 000 SCSS</field>
+        <field name="bundle">web.assets_frontend</field>
+        <field name="path">website/static/src/snippets/s_list_group/000.scss</field>
+    </record>
+
+</odoo>
