@@ -117,6 +117,7 @@ export class BuilderColorPicker extends Component {
     static defaultProps = {
         enabledTabs: ["theme", "gradient", "custom"],
         defaultColor: "#FFFFFF00",
+        selectedTab: "solid",
     };
     static components = {
         ColorSelector: ColorSelector,
@@ -128,7 +129,10 @@ export class BuilderColorPicker extends Component {
         const { state, onApply, onPreview, onPreviewRevert } = useColorPickerBuilderComponent();
         this.colorButton = useRef("colorButton");
         this.state = state;
-        this.state.defaultTab = this.props.selectedTab || "solid"; // TODO: select the correct tab based on the color
+        // props.selectedTab is the tab to open if the user has not done a
+        // selection yet. If the user has already selected a color, the tab of
+        // the last selection is opened instead.
+        this.state.defaultTab = this.props.selectedTab;
         useColorPicker(
             "colorButton",
             {

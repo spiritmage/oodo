@@ -1,10 +1,11 @@
 import { Component, useEffect, useRef, useState } from "@odoo/owl";
 import { CustomColorPicker } from "@web/core/color_picker/custom_color_picker/custom_color_picker";
 import { usePopover } from "@web/core/popover/popover_hook";
-import { applyOpacityToGradient, isCSSColor, isColorGradient } from "@web/core/utils/colors";
+import { applyOpacityToGradient, isCSSColor, isColorGradient, normalizeCSSColor } from "@web/core/utils/colors";
 import { cookie } from "@web/core/browser/cookie";
 import { GradientPicker } from "./gradient_picker/gradient_picker";
 import { POSITION_BUS } from "../position/position_hook";
+import { getCSSVariableValue, getHtmlStyle } from "@html_editor/utils/formatting";
 
 // These colors are already normalized as per normalizeCSSColor in @web/legacy/js/widgets/colorpicker
 export const DEFAULT_COLORS = [
@@ -29,7 +30,7 @@ const DEFAULT_GRADIENT_COLORS = [
     "linear-gradient(135deg, rgb(255, 222, 202) 0%, rgb(202, 115, 69) 100%)",
 ];
 
-const DEFAULT_GRAYSCALES = {
+export const DEFAULT_GRAYSCALES = {
     solid: ["black", "900", "800", "600", "400", "200", "100", "white"],
 };
 
@@ -84,13 +85,16 @@ export class ColorPicker extends Component {
         this.grayscales = Object.assign({}, DEFAULT_GRAYSCALES);
         this.grayscales = Object.assign(this.grayscales, this.props.grayscales);
         this.DEFAULT_THEME_COLOR_VARS = DEFAULT_THEME_COLOR_VARS;
+        this.solidTabColors = DEFAULT_THEME_COLOR_VARS.concat(
+            DEFAULT_COLORS.flat().map((color) => color.toLowerCase())
+        );
         this.defaultColorSet = this.getDefaultColorSet();
         this.root = useRef("root");
 
         this.defaultColor = this.props.state.selectedColor;
         this.focusedBtn = null;
         this.state = useState({
-            activeTab: this.getDefaultTab(),
+            activeTab: this.getDefaultTab(this.defaultColorSet || this.props.state.selectedColor),
             currentCustomColor: this.props.state.selectedColor,
             showGradientPicker: false,
         });
@@ -104,11 +108,52 @@ export class ColorPicker extends Component {
         );
     }
 
-    getDefaultTab() {
-        if (this.props.enabledTabs.includes(this.props.state.defaultTab)) {
-            return this.props.state.defaultTab;
+    getDefaultTab(selectedColor) {
+        selectedColor = selectedColor.toLowerCase();
+        if (this.props.enabledTabs.includes("gradient") && isColorGradient(selectedColor)) {
+            return "gradient";
         }
-        return this.props.enabledTabs[0];
+        const isSolidTabEnabled = this.props.enabledTabs.includes("solid");
+        if (isSolidTabEnabled && this.solidTabColors.includes(selectedColor)) {
+            return "solid";
+        }
+
+        const isCustomTabEnabled = this.props.enabledTabs.includes("custom");
+
+        // checks if color is in the defaultColors, or if it's a corresponding
+        // style property of any of the targeted elements that
+        const isCustomTabColor = ({ defaultColors, targetedEls, mode, color }) => {
+            if (defaultColors.includes(color)) {
+                return true;
+            }
+
+            if (mode === "selectFilterColor") {
+                targetedEls = targetedEls
+                    .map((el) => el.querySelector(".o_we_bg_filter"))
+                    .filter((el) => el);
+                mode = "background-color";
+            }
+
+            return hasStyleProperty(targetedEls, mode, color);
+        };
+
+        if (
+            isCustomTabEnabled &&
+            isCustomTabColor({
+                defaultColors: Object.values(this.grayscales).flat(),
+                targetedEls: this.props.state.getTargetedElements(),
+                mode: this.props.state.mode,
+                color: selectedColor,
+            })
+        ) {
+            return "custom";
+        }
+
+        const isThemeTabEnabled = this.props.enabledTabs.includes("theme");
+        if (isThemeTabEnabled && this.props.state.selectedColorCombination) {
+            return "theme";
+        }
+        return this.props.state.defaultTab;
     }
 
     get selectedColor() {
@@ -217,10 +262,9 @@ export class ColorPicker extends Component {
     }
 
     getDefaultColorSet() {
-        if (!this.props.state.getTargetedElements || !this.props.state.mode) {
+        if (!this.props.state.selectedColor) {
             return;
         }
-        const targetedEls = this.props.state.getTargetedElements();
         let defaultColors = this.props.enabledTabs.includes("solid")
             ? this.DEFAULT_THEME_COLOR_VARS
             : [];
@@ -228,43 +272,17 @@ export class ColorPicker extends Component {
             defaultColors = defaultColors.concat(grayscale);
         }
 
-        const extractColorFromClasses = (targetedEls, prefix, defaultColors) => {
-            for (const el of targetedEls) {
-                for (const className of el.classList) {
-                    const match = className.match(new RegExp(`^${prefix}-(.+)$`));
-                    if (match && defaultColors.includes(match[1])) {
-                        return match[1];
-                    }
-                }
-            }
-            return false;
-        };
-        switch (this.props.state.mode) {
-            case "color":
-                return extractColorFromClasses(targetedEls, "text", defaultColors);
-            case "background-color":
-            case "backgroundColor":
-                return extractColorFromClasses(targetedEls, "bg", defaultColors);
-            case "selectFilterColor": {
-                const filterEls = targetedEls
-                    .map((el) => el.querySelector(".o_we_bg_filter"))
-                    .filter((el) => el !== null);
-                return extractColorFromClasses(filterEls, "bg", defaultColors);
-            }
-            default: {
-                for (const el of targetedEls) {
-                    const color = el.dataset[this.props.state.mode];
-                    if (
-                        defaultColors.includes(color) ||
-                        defaultColors.includes(this.props.state.mode)
-                    ) {
-                        return color;
-                    }
-                }
-                return false;
+        for (const color of defaultColors) {
+            if (
+                getCSSVariableValue(color, getHtmlStyle(document)).toLowerCase() ===
+                this.props.state.selectedColor
+            ) {
+                return color;
             }
         }
+        return false;
     }
+
     toggleGradientPicker() {
         this.state.showGradientPicker = !this.state.showGradientPicker;
     }
@@ -340,4 +358,21 @@ export function useColorPicker(refName, props, options = {}) {
  */
 function isColorCombination(color) {
     return color.startsWith("o_cc");
+}
+
+/**
+ * Checks if any element has a specific CSS property value
+ * Returns true if found, otherwise false
+ * @param {Array<Element>} elements - Array of DOM elements to search through
+ * @param {string} property - The CSS property name to search for (e.g., "color", "background-color")
+ * @param {string} color - The specific color value to match
+ * @returns {boolean} True if any element has the specified property value, otherwise false
+ */
+function hasStyleProperty(elements, property, color) {
+    for (const el of elements) {
+        if (normalizeCSSColor(getComputedStyle(el)[property])?.toLowerCase() === color) {
+            return true;
+        }
+    }
+    return false;
 }
