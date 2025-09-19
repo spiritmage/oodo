@@ -1582,10 +1582,13 @@ class MrpProduction(models.Model):
         if not workorders:
             return
 
-        self.with_context(force_date=True).write({
-            'date_start': min([workorder.leave_id.date_from for workorder in workorders]),
-            'date_finished': max([workorder.leave_id.date_to for workorder in workorders])
-        })
+        date_froms = [wo.leave_id.date_from for wo in workorders if wo.leave_id]
+        date_tos = [wo.leave_id.date_to for wo in workorders if wo.leave_id]
+        if date_froms and date_tos:
+            self.with_context(force_date=True).write({
+                'date_start': min(date_froms),
+                'date_finished': max(date_tos),
+            })
 
     def button_unplan(self):
         if any(wo.state == 'done' for wo in self.workorder_ids):

@@ -54,3 +54,21 @@ class TestWorkcenterOverview(common.TestMrpCommon):
         self.assertEqual(load_graph_data[self.workcenter_2.id][0]['is_sample_data'], False)
         self.assertListEqual(load_graph_data[self.workcenter_2.id][0]['labels'], list(week_range.values()))
         self.assertListEqual(load_graph_data[self.workcenter_2.id][0]['values'], [[0, 20.0, 40.0, 0, 0], 40.0, [0, 0, 20.0, 0, 0]])
+
+    def test_plan_workorders_without_leave_id(self):
+        mo = self.env['mrp.production'].create({
+            'product_id': self.product_6.id,
+            'product_qty': 1.0,
+            'bom_id': self.bom_3.id,
+        })
+        mo.action_confirm()
+
+        first_wo = mo.workorder_ids[0]
+        first_wo.button_start()
+        second_wo = mo.workorder_ids[1]
+        second_wo.write({"duration": 12.0})
+        mo.is_planned = False
+        mo.button_plan()
+
+        self.assertTrue(mo.date_start, "MO should have a start date after planning")
+        self.assertTrue(mo.date_finished, "MO should have a finished date after planning")
