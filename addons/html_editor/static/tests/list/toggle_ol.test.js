@@ -150,6 +150,23 @@ describe("Range collapsed", () => {
                 contentAfter: '<ol dir="rtl" class="text-uppercase"><li>a[]b</li></ol>',
             });
         });
+
+        test("should apply both color and size styles on list item", async () => {
+            await testEditor({
+                contentBefore:
+                    '<p><span style="font-size: 18px; list-style-position: inside;"><font style="color: rgb(255, 0, 0);">[abc]</font></span></p>',
+                stepFunction: toggleOrderedList,
+                contentAfter:
+                    '<ol><li style="color: rgb(255, 0, 0); font-size: 18px; list-style-position: inside;">[abc]</li></ol>',
+            });
+            await testEditor({
+                contentBefore:
+                    '<p><b><i><span style="font-size: 18px; list-style-position: inside;"><font style="color: rgb(255, 0, 0);">[abc]</font></span></i></b></p>',
+                stepFunction: toggleOrderedList,
+                contentAfter:
+                    '<ol><li style="color: rgb(255, 0, 0); font-size: 18px; list-style-position: inside;"><b><i>[abc]</i></b></li></ol>',
+            });
+        });
     });
     describe("Remove", () => {
         test("should turn an empty list into a paragraph", async () => {
