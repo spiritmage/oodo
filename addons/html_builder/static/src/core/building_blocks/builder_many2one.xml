@@ -14,7 +14,14 @@
 
             message="domState.selected?.display_name || props.defaultMessage"
         />
-        <button t-if="domState.selected and props.allowUnselect" type="button" class="btn btn-primary fa fa-fw fa-times" style="min-width: min-content;" t-on-click="() => this.select()"/>
+        <button
+            t-if="domState.selected and props.allowUnselect"
+            type="button"
+            class="o-hb-btn o-hb-btn-has-icon btn btn-secondary"
+            t-on-click="() => this.select()"
+        >
+            <i class="oi oi-close" role="img"/>
+        </button>
     </BuilderComponent>
 </t>
 
