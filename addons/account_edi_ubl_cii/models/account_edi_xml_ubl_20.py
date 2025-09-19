@@ -1,10 +1,11 @@
 from collections import defaultdict
+
 from lxml import etree
 
-from odoo import _, models, Command
-from odoo.tools import html2plaintext, cleanup_xml_node, float_is_zero, float_repr, float_round
+from odoo import Command, _, models
 from odoo.addons.account.tools import dict_to_xml
-from odoo.addons.account_edi_ubl_cii.tools import Invoice, CreditNote, DebitNote
+from odoo.addons.account_edi_ubl_cii.tools import CreditNote, DebitNote, Invoice
+from odoo.tools import cleanup_xml_node, float_is_zero, float_repr, float_round, html2plaintext
 
 UBL_NAMESPACES = {
     'cbc': "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2",
@@ -16,6 +17,7 @@ class FloatFmt(float):
     """ A float with a given precision.
     The precision is used when formatting the float.
     """
+
     def __new__(cls, value, min_dp=2, max_dp=None):
         return super().__new__(cls, value)
 
@@ -30,14 +32,13 @@ class FloatFmt(float):
         min_dp_int = int(self.min_dp)
         if self.max_dp is None:
             return float_repr(self_float, min_dp_int)
-        else:
-            # Format the float to between self.min_dp and self.max_dp decimal places.
-            # We start by formatting to self.max_dp, and then remove trailing zeros,
-            # but always keep at least self.min_dp decimal places.
-            max_dp_int = int(self.max_dp)
-            amount_max_dp = float_repr(self_float, max_dp_int)
-            num_trailing_zeros = len(amount_max_dp) - len(amount_max_dp.rstrip('0'))
-            return float_repr(self_float, max(max_dp_int - num_trailing_zeros, min_dp_int))
+        # Format the float to between self.min_dp and self.max_dp decimal places.
+        # We start by formatting to self.max_dp, and then remove trailing zeros,
+        # but always keep at least self.min_dp decimal places.
+        max_dp_int = int(self.max_dp)
+        amount_max_dp = float_repr(self_float, max_dp_int)
+        num_trailing_zeros = len(amount_max_dp) - len(amount_max_dp.rstrip('0'))
+        return float_repr(self_float, max(max_dp_int - num_trailing_zeros, min_dp_int))
 
     def __repr__(self):
         if not isinstance(self.min_dp, int) or (self.max_dp is not None and not isinstance(self.max_dp, int)):
@@ -46,9 +47,8 @@ class FloatFmt(float):
         min_dp_int = int(self.min_dp)
         if self.max_dp is None:
             return f"FloatFmt({self_float!r}, {min_dp_int!r})"
-        else:
-            max_dp_int = int(self.max_dp)
-            return f"FloatFmt({self_float!r}, {min_dp_int!r}, {max_dp_int!r})"
+        max_dp_int = int(self.max_dp)
+        return f"FloatFmt({self_float!r}, {min_dp_int!r}, {max_dp_int!r})"
 
 
 class AccountEdiXmlUBL20(models.AbstractModel):
@@ -133,8 +133,7 @@ class AccountEdiXmlUBL20(models.AbstractModel):
         }
 
     def _get_partner_person_vals(self, partner):
-        """
-        This is optional and meant to be overridden when required under the form:
+        """This is optional and meant to be overridden when required under the form:
         {
             'first_name': str,
             'family_name': str,
@@ -156,8 +155,7 @@ class AccountEdiXmlUBL20(models.AbstractModel):
         }
 
     def _get_invoice_period_vals_list(self, invoice):
-        """
-        For now, we cannot fill this data from an invoice
+        """For now, we cannot fill this data from an invoice
         This corresponds to the 'delivery or invoice period'. For UBL Bis 3, in the case of intra-community supply,
         the Actual delivery date (BT-72) or the Invoicing period (BG-14) should be present under the form:
         {
@@ -168,8 +166,7 @@ class AccountEdiXmlUBL20(models.AbstractModel):
         return []
 
     def _get_additional_document_reference_list(self, invoice):
-        """
-        This is optional and meant to be overridden when required under the form:
+        """This is optional and meant to be overridden when required under the form:
         {
             'id': str,
             'issue_date': str,
@@ -262,8 +259,7 @@ class AccountEdiXmlUBL20(models.AbstractModel):
         if payment_term:
             # The payment term's note is automatically embedded in a <p> tag in Odoo
             return [{'note_vals': [{'note': html2plaintext(payment_term.note)}]}]
-        else:
-            return []
+        return []
 
     def _get_invoice_tax_totals_vals_list(self, invoice, taxes_vals):
         tax_totals_vals = {
@@ -355,8 +351,7 @@ class AccountEdiXmlUBL20(models.AbstractModel):
         }
 
     def _get_document_allowance_charge_vals_list(self, invoice, taxes_vals=None):
-        """
-        https://docs.peppol.eu/poacc/billing/3.0/bis/#_document_level_allowance_or_charge
+        """https://docs.peppol.eu/poacc/billing/3.0/bis/#_document_level_allowance_or_charge
         Usage for early payment discounts:
         * Add one document level Allowance per tax rate (VAT included)
         * Add one document level Charge (VAT excluded) with amount = the total sum of the early payment discount
@@ -534,7 +529,7 @@ class AccountEdiXmlUBL20(models.AbstractModel):
             'tax_total_vals': self._get_invoice_line_tax_totals_vals_list(line, taxes_vals),
             'item_vals': self._get_invoice_line_item_vals(line, taxes_vals),
             'price_vals': self._get_invoice_line_price_vals(line),
-            'invoice_period_vals_list': [period_vals] if period_vals else []
+            'invoice_period_vals_list': [period_vals] if period_vals else [],
         }
 
     def _get_invoice_monetary_total_vals(self, invoice, taxes_vals, line_extension_amount, allowance_total_amount, charge_total_amount):
@@ -557,20 +552,17 @@ class AccountEdiXmlUBL20(models.AbstractModel):
         }
 
     def _apply_invoice_tax_filter(self, base_line, tax_values):
-        """
-            To be overridden to apply a specific tax filter
+        """To be overridden to apply a specific tax filter
         """
         return True
 
     def _apply_invoice_line_filter(self, invoice_line):
-        """
-            To be overridden to apply a specific invoice line filter
+        """To be overridden to apply a specific invoice line filter
         """
         return True
 
     def _get_early_payment_discount_grouped_by_tax_rate(self, invoice):
-        """
-        Get the early payment discounts grouped by the tax rate of the product it is linked to
+        """Get the early payment discounts grouped by the tax rate of the product it is linked to
         :returns {float: float}: mapping tax amounts to early payment discount amounts
         """
         if invoice.invoice_payment_term_id.early_pay_discount_computation != 'mixed':
@@ -729,7 +721,7 @@ class AccountEdiXmlUBL20(models.AbstractModel):
             vals['document_type'] = 'credit_note'
             vals['main_template'] = 'account_edi_ubl_cii.ubl_20_CreditNote'
             vals['vals']['document_type_code'] = 381
-        else: # invoice.move_type == 'out_invoice'
+        else:  # invoice.move_type == 'out_invoice'
             vals['document_type'] = 'invoice'
             vals['main_template'] = 'account_edi_ubl_cii.ubl_20_Invoice'
             vals['vals']['document_type_code'] = 380
@@ -879,7 +871,7 @@ class AccountEdiXmlUBL20(models.AbstractModel):
             'net_price_unit': './{*}Price/{*}PriceAmount',
             'delivered_qty': (
                 './{*}InvoicedQuantity'
-                if document_type and document_type in ('in_invoice', 'out_invoice') or qty_factor == -1
+                if (document_type and document_type in ('in_invoice', 'out_invoice')) or qty_factor == -1
                 else './{*}CreditedQuantity'
             ),
             'allowance_charge': './/{*}AllowanceCharge',
@@ -901,7 +893,8 @@ class AccountEdiXmlUBL20(models.AbstractModel):
 
     def _correct_invoice_tax_amount(self, tree, invoice):
         """ The tax total may have been modified for rounding purpose, if so we should use the imported tax and not
-         the computed one """
+        the computed one
+        """
         currency = invoice.currency_id
         # For each tax in our tax total, get the amount as well as the total in the xml.
         # Negative tax amounts may appear in invoices; they have to be inverted (since they are credit notes).
@@ -934,8 +927,7 @@ class AccountEdiXmlUBL20(models.AbstractModel):
     # -------------------------------------------------------------------------
 
     def _get_import_document_amount_sign(self, tree):
-        """
-        In UBL, an invoice has tag 'Invoice' and a credit note has tag 'CreditNote'. However, a credit note can be
+        """In UBL, an invoice has tag 'Invoice' and a credit note has tag 'CreditNote'. However, a credit note can be
         expressed as an invoice with negative amounts. For this case, we need a factor to take the opposite
         of each quantity in the invoice.
         """
@@ -1019,7 +1011,7 @@ class AccountEdiXmlUBL20(models.AbstractModel):
                 'credit_note': 'cbc:CreditedQuantity',
                 'debit_note': 'cbc:DebitedQuantity',
                 'order': 'cbc:Quantity',
-            }[vals['document_type']]
+            }[vals['document_type']],
         }
 
     def _is_document_allowance_charge(self, base_line):
@@ -1105,9 +1097,9 @@ class AccountEdiXmlUBL20(models.AbstractModel):
                 'cbc:ID': {'_text': invoice.ref or invoice.name},
                 # OrderReference/SalesOrderID (sales_order_id) is optional
                 'cbc:SalesOrderID': {
-                    '_text': ",".join(invoice.invoice_line_ids.sale_line_ids.order_id.mapped('name'))
+                    '_text': ",".join(invoice.invoice_line_ids.sale_line_ids.order_id.mapped('name')),
                 } if 'sale_line_ids' in invoice.invoice_line_ids._fields else None,
-            }
+            },
         })
 
     def _add_invoice_accounting_supplier_party_nodes(self, document_node, vals):
@@ -1128,7 +1120,7 @@ class AccountEdiXmlUBL20(models.AbstractModel):
         document_node['cac:Delivery'] = {
             'cbc:ActualDeliveryDate': {'_text': invoice.delivery_date},
             'cac:DeliveryLocation': {
-                'cac:Address': self._get_address_node({'partner': vals['partner_shipping']})
+                'cac:Address': self._get_address_node({'partner': vals['partner_shipping']}),
             },
         }
 
@@ -1156,8 +1148,8 @@ class AccountEdiXmlUBL20(models.AbstractModel):
             'cbc:InstructionID': {'_text': invoice.payment_reference},
             'cbc:PaymentID': {'_text': invoice.payment_reference or invoice.name},
             'cac:PayeeFinancialAccount': self._get_financial_account_node({
-                **vals, 'partner_bank': invoice.partner_bank_id
-            }) if invoice.partner_bank_id else None
+                **vals, 'partner_bank': invoice.partner_bank_id,
+            }) if invoice.partner_bank_id else None,
         }
 
     def _add_invoice_payment_terms_nodes(self, document_node, vals):
@@ -1166,7 +1158,7 @@ class AccountEdiXmlUBL20(models.AbstractModel):
         if payment_term:
             document_node['cac:PaymentTerms'] = {
                 # The payment term's note is automatically embedded in a <p> tag in Odoo
-                'cbc:Note': {'_text': html2plaintext(payment_term.note)}
+                'cbc:Note': {'_text': html2plaintext(payment_term.note)},
             }
 
     def _add_invoice_allowance_charge_nodes(self, document_node, vals):
@@ -1414,8 +1406,8 @@ class AccountEdiXmlUBL20(models.AbstractModel):
                     'cbc:ID': {
                         '_text': ('NOT_EU_VAT' if commercial_partner.country_id and
                                 commercial_partner.vat and
-                                not commercial_partner.vat[:2].isalpha() else 'VAT')
-                    }
+                                not commercial_partner.vat[:2].isalpha() else 'VAT'),
+                    },
                 },
             },
             'cac:PartyLegalEntity': {
@@ -1440,20 +1432,20 @@ class AccountEdiXmlUBL20(models.AbstractModel):
             financial_institution_branch = {
                 'cbc:ID': {
                     '_text': bank.bic,
-                    'schemeID': 'BIC'
+                    'schemeID': 'BIC',
                 },
                 'cac:FinancialInstitution': {
                     'cbc:ID': {
                         '_text': bank.bic,
-                        'schemeID': 'BIC'
+                        'schemeID': 'BIC',
                     },
                     'cbc:Name': {'_text': bank.name},
-                    'cac:Address': self._get_address_node({**vals, 'partner': bank})
-                }
+                    'cac:Address': self._get_address_node({**vals, 'partner': bank}),
+                },
             }
         return {
             'cbc:ID': {'_text': partner_bank.acc_number.replace(' ', '')},
-            'cac:FinancialInstitutionBranch': financial_institution_branch
+            'cac:FinancialInstitutionBranch': financial_institution_branch,
         }
 
     # -------------------------------------------------------------------------
@@ -1478,7 +1470,7 @@ class AccountEdiXmlUBL20(models.AbstractModel):
             'currency_suffix': '',
             'currency_dp': self._get_currency_decimal_places(company_currency),
             'currency_name': company_currency.name,
-            'role': 'document'
+            'role': 'document',
         })
         document_node['cac:TaxTotal'].append(tax_total_node_in_company_currency)
 
@@ -1495,7 +1487,7 @@ class AccountEdiXmlUBL20(models.AbstractModel):
         return {
             'cbc:TaxAmount': {
                 '_text': self.format_float(sign * total_tax_amount, vals['currency_dp']),
-                'currencyID': vals['currency_name']
+                'currencyID': vals['currency_name'],
             },
             'cac:TaxSubtotal': [
                 self._get_tax_subtotal_node({
@@ -1505,7 +1497,7 @@ class AccountEdiXmlUBL20(models.AbstractModel):
                 })
                 for grouping_key, tax_details in aggregated_tax_details.items()
                 if grouping_key
-            ]
+            ],
         }
 
     def _get_tax_subtotal_node(self, vals):
@@ -1517,14 +1509,14 @@ class AccountEdiXmlUBL20(models.AbstractModel):
         return {
             'cbc:TaxableAmount': {
                 '_text': self.format_float(tax_details[f'base_amount{currency_suffix}'], vals['currency_dp']),
-                'currencyID': vals['currency_name']
+                'currencyID': vals['currency_name'],
             },
             'cbc:TaxAmount': {
                 '_text': self.format_float(sign * tax_details[f'tax_amount{currency_suffix}'], vals['currency_dp']),
-                'currencyID': vals['currency_name']
+                'currencyID': vals['currency_name'],
             },
             'cbc:Percent': {'_text': grouping_key['amount']} if grouping_key['amount_type'] == 'percent' else None,
-            'cac:TaxCategory': self._get_tax_category_node({**vals, 'grouping_key': grouping_key})
+            'cac:TaxCategory': self._get_tax_category_node({**vals, 'grouping_key': grouping_key}),
         }
 
     def _get_tax_category_node(self, vals):
@@ -1538,7 +1530,7 @@ class AccountEdiXmlUBL20(models.AbstractModel):
             'cbc:TaxExemptionReason': {'_text': grouping_key.get('tax_exemption_reason')},
             'cac:TaxScheme': {
                 'cbc:ID': {'_text': 'VAT'},
-            }
+            },
         }
 
     def _add_document_monetary_total_nodes(self, document_node, vals):
@@ -1625,7 +1617,7 @@ class AccountEdiXmlUBL20(models.AbstractModel):
             for base_line in vals['base_lines']:
                 if self._is_document_allowance_charge(base_line):
                     document_node['cac:AllowanceCharge'].append(
-                        self._get_document_allowance_charge_node({**vals, 'base_line': base_line})
+                        self._get_document_allowance_charge_node({**vals, 'base_line': base_line}),
                     )
 
     def _get_document_allowance_charge_node(self, vals):
@@ -1640,13 +1632,13 @@ class AccountEdiXmlUBL20(models.AbstractModel):
             'cbc:AllowanceChargeReason': {'_text': _("Conditional cash/payment discount")},
             'cbc:Amount': {
                 '_text': self.format_float(abs(base_amount), vals['currency_dp']),
-                'currencyID': vals['currency_name']
+                'currencyID': vals['currency_name'],
             },
             'cac:TaxCategory': [
                 self._get_tax_category_node({**vals, 'grouping_key': grouping_key})
                 for grouping_key in aggregated_tax_details
                 if grouping_key
-            ]
+            ],
         }
 
     # -------------------------------------------------------------------------

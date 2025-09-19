@@ -31,6 +31,7 @@ class TestUBLTR(AccountTestInvoicingCommon):
         cls.einvoice_partner = cls.env['res.partner'].create({
             'name': 'einvoice_partner',
             'vat': '1729171602',
+            'is_company': True,
             'street': 'Gökhane Sokak No:1',
             'zip': '06934',
             'city': 'Sincan/Ankara',
@@ -74,6 +75,11 @@ class TestUBLTR(AccountTestInvoicingCommon):
             'company_id': cls.company_data['company'].id,
         })
 
+    def setUp(self):
+        super().setUp()
+        if self.env['ir.module.module'].search([('name', '=', 'l10n_tr_nilvera_einvoice_extended')]).state == 'installed':
+            self.skipTest("This test won't work if l10n_tr_nilvera_einvoice_extended is installed since it adds new nodes to the XML reports.")
+
     def _generate_invoice_xml(self, partner_id, **kwargs):
         invoice = self.env['account.move'].create({
             'move_type': 'out_invoice',
@@ -94,8 +100,7 @@ class TestUBLTR(AccountTestInvoicingCommon):
             **kwargs,
         })
         invoice.action_post()
-        generated_xml = self.env['account.edi.xml.ubl.tr']._export_invoice(invoice)[0]
-        return generated_xml
+        return self.env['account.edi.xml.ubl.tr']._export_invoice(invoice)[0]
 
     def test_xml_invoice_einvoice(self):
         with freeze_time('2025-03-05'):
