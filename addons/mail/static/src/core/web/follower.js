@@ -35,7 +35,8 @@ export class Follower extends Component {
         this.props.close?.();
     }
 
-    async onClickRemove() {
+    async onClickRemove(ev) {
+        ev.stopPropagation();
         await this.props.follower.remove();
         this.props.onFollowerChanged?.();
     }
