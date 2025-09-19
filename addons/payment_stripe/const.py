@@ -106,3 +106,12 @@ COUNTRY_MAPPING = {
     'YT': 'FR',  # Mayotte
     'MF': 'FR',  # Saint-Martin
 }
+
+# Stripe-specific mapping of currency codes in ISO 4217 format to the number of decimals.
+# Only currencies for which Stripe does not follow the ISO 4217 norm are listed here.
+# See https://docs.stripe.com/currencies#zero-decimal
+CURRENCY_DECIMALS = {
+    'ISK': 2,
+    'MGA': 0,
+    'UGX': 2,
+}
