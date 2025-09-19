@@ -87,7 +87,7 @@
         <DropdownItem
             t-if="!choice.isGroup"
             onSelected="() => this.onItemSelected(choice.value)"
-            class="getItemClass(choice) + ' d-flex align-items-center'"
+            class="getItemClass(choice) + ' align-items-center'"
         >
             <t t-if="props.slots and props.slots.choice" t-slot="choice" data="choice"/>
             <t t-else="">
