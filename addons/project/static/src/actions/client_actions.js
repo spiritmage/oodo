@@ -11,6 +11,7 @@ export function showTemplateUndoNotification(
         undoMethod = "action_undo_convert_to_template",
         actionType = "success",
         undoCallback,
+        postAction = null,
     }
 ) {
     const undoNotification = env.services.notification.add(_t(message), {
@@ -30,7 +31,10 @@ export function showTemplateUndoNotification(
                         // Taking out the controller to be restored after unlinking the record
                         const restoreController =
                             env.services.action.currentController.config.breadcrumbs?.at(-2);
-                        restoreController?.onSelected();
+                        await restoreController?.onSelected();
+                        if (postAction) {
+                            env.services.action.doAction(postAction);
+                        }
                     }
                     undoNotification();
                 },
@@ -127,6 +131,7 @@ registry.category("actions").add("project_template_show_notification", (env, act
         recordId: params.project_id,
         message: params.message || _t("Project converted to template."),
         undoMethod: params.undo_method,
+        postAction: params.post_action,
         undoCallback: params.callback_data || null,
     });
     return params.next;
