@@ -501,6 +501,30 @@ class TestMailgateway(MailGatewayCommon):
 
             messages = test_record.message_ids
 
+    @mute_logger('odoo.addons.mail.models.mail_thread', 'odoo.models')
+    def test_message_route_bounce_reset(self):
+        """ """
+        partner_bounce = self.env['res.partner'].create({
+            'name': 'Thibault Tivisse',
+            'email': f'from.thib@domain.com',
+        })
+        partner_bounce.write({'message_bounce': 4})
+
+        new_alias = self.env['mail.alias'].create({
+            'alias_domain_id': self.mail_alias_domain.id,
+            'alias_name': 'test',
+            'alias_model_id': self.env['ir.model']._get('mail.test.container').id,
+            'alias_contact': 'everyone',
+        })
+        new_incoming = self.format_and_process(
+            MAIL_TEMPLATE, partner_bounce.email_formatted,
+            f'{new_alias.display_name}, {self.alias.display_name}',
+            subject='Test Subject',
+            extra=f'In-Reply-To:\r\n\t{self.fake_email.message_id}\n',
+            target_model=new_alias.alias_model_id.model
+        )
+        self.assertEqual(partner_bounce.message_bounce, 0)
+
     # --------------------------------------------------
     # Alias configuration
     # --------------------------------------------------
