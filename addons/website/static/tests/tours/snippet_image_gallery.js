@@ -139,7 +139,7 @@ wTourUtils.registerWebsitePreviewTour("snippet_image_gallery_reorder", {
     run: function () {
         const indicatorEl = this.$anchor[0];
         if (!indicatorEl.style.backgroundImage.includes("nbso3NVz3p8")) {
-            console.error("Something problem with video thumbnail");
+            console.error("There is a problem with the video thumbnail.");
         }
     },
 }, {
@@ -156,7 +156,7 @@ wTourUtils.registerWebsitePreviewTour("snippet_image_gallery_reorder", {
     trigger: "iframe .s_image_gallery ul.carousel-indicators",
     run: function () {
         if (this.$anchor[0].childElementCount !== 3) {
-            console.error("Video iframe should be retain to it original place");
+            console.error("Video iframe should be retain to it original place.");
         }
     },
 }]);

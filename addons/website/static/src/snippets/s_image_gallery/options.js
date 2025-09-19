@@ -162,7 +162,7 @@ options.registry.GalleryLayout = options.registry.CarouselHandler.extend({
     _slideshow() {
         const imageEls = this._getItemsGallery();
         const imgHolderEls = this._getImgHolderEls();
-        const elements = imageEls.map(img => {
+        const elements = imageEls.map((img) => {
             const isVideo = img.classList.contains("media_iframe_video");
             return {
                 // Use getAttribute to get the attribute value otherwise .src
@@ -220,8 +220,8 @@ options.registry.GalleryLayout = options.registry.CarouselHandler.extend({
             imgSlideshowEl.remove();
         });
         this._replaceContent($slideshow);
-        const carouselEls = this.$target[0].querySelectorAll("img, .media_iframe_video");
-        carouselEls.forEach((el, index) => {
+        const mediaEls = this.$target[0].querySelectorAll("img, .media_iframe_video");
+        mediaEls.forEach((el, index) => {
             if (!el.classList.contains("media_iframe_video")) {
                 el.setAttribute("contenteditable", true);
             }
@@ -237,8 +237,8 @@ options.registry.GalleryLayout = options.registry.CarouselHandler.extend({
      * @override
      */
     _getItemsGallery() {
-        const elements = Array.from(this.$target[0].querySelectorAll("img, .media_iframe_video"));
-        return elements.sort((a, b) => this._getIndex(a) - this._getIndex(b));
+        const mediaEls = Array.from(this.$target[0].querySelectorAll("img, .media_iframe_video"));
+        return mediaEls.sort((a, b) => this._getIndex(a) - this._getIndex(b));
     },
     /**
      * Returns the images, or the images holder if this holder is an anchor,
@@ -460,32 +460,9 @@ options.registry.GalleryImageList = options.registry.GalleryLayout.extend({
      * @override
      */
     start() {
-        // Make sure image previews are updated if images are changed
-        this.$target.on('image_changed.gallery', 'img', ev => {
-            const $img = $(ev.currentTarget);
-            const index = this.$target.find('.carousel-item.active').index();
-            this.$('.carousel:first li[data-bs-target]:eq(' + index + ')')
-                .css('background-image', 'url(' + $img.attr('src') + ')');
-        });
-
-        // Make sure video previews are updated if image are replaced by them.
-        this.$target[0].addEventListener("replace_media_element", (ev) => {
-            const index = Array.from(
-                this.$target[0].querySelectorAll(".carousel-item")
-            ).findIndex((item) => item.classList.contains("active"));
-            const iframeEl = ev.currentTarget.querySelector("iframe");
-
-            if (iframeEl) {
-                const thumbnailUrl = this._extractThumbnailUrl(iframeEl.src);
-                const carouselIndicatorEls = this.$target[0].querySelectorAll(
-                    ".carousel li[data-bs-target]"
-                );
-
-                if (carouselIndicatorEls[index]) {
-                    carouselIndicatorEls[index].style.backgroundImage = `url(${thumbnailUrl})`;
-                }
-            }
-        });
+        // Make sure image and video previews are updated if they are replaced.
+        this.__handleImageChangedElement = this._handleImageChangedElement.bind(this);
+        this.$target[0].addEventListener("image_changed", this.__handleImageChangedElement);
 
         // When the snippet is empty, an edition button is the default content
         // TODO find a nicer way to do that to have editor style
@@ -506,24 +483,6 @@ options.registry.GalleryImageList = options.registry.GalleryLayout.extend({
         });
 
         return this._super.apply(this, arguments);
-    },
-    /**
-     * @private
-     * @param {String} src
-     *
-     * Extract thumbnail from video src.
-     */
-    _extractThumbnailUrl(src) {
-        if (src.includes("youtube.com") || src.includes("youtu.be")) {
-            const videoId = src.split("/embed/")[1].split("?")[0];
-            return `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
-        } else if (src.includes("vimeo.com")) {
-            const videoId = src.split("/video/")[1].split("?")[0];
-            return `https://vumbnail.com/${videoId}.jpg`;
-        } else if (src.includes("dailymotion.com")) {
-            const videoId = src.split("/video/")[1].split("?")[0];
-            return `https://www.dailymotion.com/thumbnail/video/${videoId}`;
-        }
     },
     /**
      * @override
@@ -548,6 +507,7 @@ options.registry.GalleryImageList = options.registry.GalleryLayout.extend({
     destroy() {
         this._super(...arguments);
         this.$target.off('.gallery');
+        this.$target[0].removeEventListener("image_changed", this.__handleImageChangedElement);
     },
     /**
      * @override
@@ -670,6 +630,55 @@ options.registry.GalleryImageList = options.registry.GalleryLayout.extend({
     // Private
     //--------------------------------------------------------------------------
 
+    /**
+     * Handles the update of the thumbnail when an image or a video is changed.
+     *
+     * @private
+     * @param {Event} ev
+     */
+    _handleImageChangedElement(ev) {
+        const index = Array.from(this.$target[0].querySelectorAll(".carousel-item")).findIndex(
+            (item) => item.classList.contains("active")
+        );
+        const targetEl = ev.target;
+        if (targetEl.classList.contains("img")) {
+            const carouselItemEl = ev.currentTarget.querySelector(
+                ".carousel:first-of-type li[data-bs-target]:nth-child(" + (index + 1) + ")"
+            );
+            return (carouselItemEl.style.backgroundImage =
+                "url(" + targetEl.getAttribute("data-original-src") + ")");
+        }
+
+        const iframeEl = targetEl.querySelector("iframe");
+        if (iframeEl) {
+            const thumbnailUrl = this._extractThumbnailUrl(iframeEl.src);
+            const carouselIndicatorEls = this.$target[0].querySelectorAll(
+                ".carousel li[data-bs-target]"
+            );
+
+            if (carouselIndicatorEls[index]) {
+                carouselIndicatorEls[index].style.backgroundImage = `url(${thumbnailUrl})`;
+            }
+        }
+    },
+    /**
+     * @private
+     * @param {String} src
+     *
+     * Extract thumbnail from video src.
+     */
+    _extractThumbnailUrl(src) {
+        if (src.includes("youtube.com") || src.includes("youtu.be")) {
+            const videoId = src.split("/embed/")[1].split("?")[0];
+            return `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
+        } else if (src.includes("vimeo.com")) {
+            const videoId = src.split("/video/")[1].split("?")[0];
+            return `https://vumbnail.com/${videoId}.jpg`;
+        } else if (src.includes("dailymotion.com")) {
+            const videoId = src.split("/video/")[1].split("?")[0];
+            return `https://www.dailymotion.com/thumbnail/video/${videoId}`;
+        }
+    },
     /**
      * @private
      */

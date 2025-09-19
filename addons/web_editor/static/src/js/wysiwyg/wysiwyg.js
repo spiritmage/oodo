@@ -1783,20 +1783,13 @@ export class Wysiwyg extends Component {
                 } else {
                     await this.snippetsMenu.callPostSnippetDrop($element);
                 }
-                if (element.tagName !== "IMG" && !element.classList.contains("media_iframe_video")) {
+                if (!["img", "media_iframe_video"].some((el) => element.classList.contains(el))) {
                     return;
                 }
                 return new Promise(resolve => {
                     this.snippetsMenu.trigger_up("snippet_edition_request", {exec: () => {
-                        if (element.tagName === "IMG") {
-                            // TODO In master use a trigger parameter
-                            element.dispatchEvent(new Event("image_changed", { bubbles: true }));
-                            resolve();
-                        } else if (element.classList.contains("media_iframe_video")) {
-                            // Trigger for video having a media iframe
-                            element.dispatchEvent(new Event("replace_media_element", { bubbles: true }));
-                            resolve();
-                        }
+                        element.dispatchEvent(new Event("image_changed", { bubbles: true }));
+                        resolve();
                     }});
                 });
             }
