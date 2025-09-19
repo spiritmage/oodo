@@ -80,4 +80,10 @@
             --btn-active-border-color: #{$o-we-bg-darker};
         }
     }
+
+    &.active {
+        span.fa-mobile{
+            color: var(--o-hb-btn-active-color, #{$o-we-color-success});
+        }
+    }
 }
