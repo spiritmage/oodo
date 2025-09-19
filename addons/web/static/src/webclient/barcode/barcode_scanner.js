@@ -59,8 +59,10 @@ export class BarcodeDialog extends Component {
                 this.onError(new Error(errorMessage));
                 return;
             }
+            if (!this.videoPreviewRef.el) { return; }
             this.videoPreviewRef.el.srcObject = this.stream;
             await this.isVideoReady();
+            if (!this.videoPreviewRef.el) { return; }
             const { height, width } = getComputedStyle(this.videoPreviewRef.el);
             const divWidth = width.slice(0, -2);
             const divHeight = height.slice(0, -2);
@@ -94,10 +96,12 @@ export class BarcodeDialog extends Component {
      */
     async isVideoReady() {
         // FIXME: even if it shouldn't happened, a timeout could be useful here.
-        while (!isVideoElementReady(this.videoPreviewRef.el)) {
+        while (this.videoPreviewRef.el && !isVideoElementReady(this.videoPreviewRef.el)) {
             await delay(10);
         }
-        this.state.isReady = true;
+        if (this.videoPreviewRef.el) {
+            this.state.isReady = true;
+        }
     }
 
     onResize(overlayInfo) {
