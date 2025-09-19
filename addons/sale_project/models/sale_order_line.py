@@ -142,17 +142,37 @@ class SaleOrderLine(models.Model):
                 continue
 
             if line.analytic_distribution:
-                applied_root_plans = self.env['account.analytic.account'].browse(
-                    list({int(account_id) for ids in line.analytic_distribution for account_id in ids.split(",")})
-                ).root_plan_id
-                if accounts_to_add := project._get_analytic_accounts().filtered(
-                    lambda account: account.root_plan_id not in applied_root_plans
-                ):
-                    # project account is added to each analytic distribution line
-                    line.analytic_distribution = {
-                        f"{account_ids},{','.join(map(str, accounts_to_add.ids))}": percentage
-                        for account_ids, percentage in line.analytic_distribution.items()
-                    }
+                accounts_to_remove = list()
+                analytic_accounts = self.env['account.analytic.account']
+                for acc_id in list({int(account_id) for ids in line.analytic_distribution for account_id in ids.split(",")}):
+                    if account := analytic_accounts.browse(acc_id).exists():
+                        analytic_accounts |= account
+                    else:
+                        accounts_to_remove.append(str(acc_id))
+                # If for any reason some accounts do not exist anymore, we need to get them out of here
+                if accounts_to_remove:
+                    analytic_distribution = line.analytic_distribution.copy()
+                    for account_ids in line.analytic_distribution.keys():
+                        if remaining_ids := [x for x in account_ids.split(',') if x not in accounts_to_remove]:
+                            analytic_distribution.update({
+                                ','.join(remaining_ids): analytic_distribution.pop(account_ids)
+                            })
+                        else:
+                            analytic_distribution.pop(account_ids)
+                    line.analytic_distribution = analytic_distribution
+                # If previous step led to an empty line, fill it with project's account info
+                if not line.analytic_distribution:
+                    line.analytic_distribution = project._get_analytic_distribution()
+                # otherwise we keep the previously found accounts
+                if analytic_accounts:
+                    if accounts_to_add := project._get_analytic_accounts().filtered(
+                        lambda acc: acc.root_plan_id not in analytic_accounts.root_plan_id
+                    ):
+                        # project account is added to each analytic distribution line
+                        line.analytic_distribution = {
+                            f"{account_ids},{','.join(map(str, accounts_to_add.ids))}": percentage
+                            for account_ids, percentage in line.analytic_distribution.items()
+                        }
             else:
                 line.analytic_distribution = project._get_analytic_distribution()
 
