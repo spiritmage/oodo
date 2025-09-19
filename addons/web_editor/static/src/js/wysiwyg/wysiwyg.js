@@ -1324,6 +1324,7 @@ export class Wysiwyg extends Component {
                         node.classList.remove(...this.odooEditor.options.renderingClasses);
                     }
                     const html = $(fieldNodeClone).html();
+                    this.odooEditor.observerUnactive("undo_redo_history_observer");
                     this.odooEditor.withoutRollback(() => {
                         for (const node of $nodes) {
                             if (node.classList.contains('o_translation_without_style')) {
@@ -1341,6 +1342,7 @@ export class Wysiwyg extends Component {
                             }
                         }
                     });
+                    this.odooEditor.observerActive("undo_redo_history_observer");
                     this._observeOdooFieldChanges();
                 });
                 observer.observe(field, observerOptions);

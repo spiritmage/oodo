@@ -467,6 +467,9 @@ class TestUi(odoo.tests.HttpCase):
     def test_14_carousel_snippet_content_removal(self):
         self.start_tour(self.env['website'].get_client_action_url('/'), 'carousel_content_removal', login='admin')
 
+    def test_undo_redo_header_issues_tour(self):
+        self.start_tour(self.env['website'].get_client_action_url('/'), 'undo_redo_header_oriented_issues_tour', login='admin')
+
     def test_15_website_link_tools(self):
         self.start_tour(self.env['website'].get_client_action_url('/'), 'link_tools', login="admin")
 
