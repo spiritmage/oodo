@@ -5,9 +5,9 @@ import { startServer } from "@bus/../tests/helpers/mock_python_environment";
 import { Command } from "@mail/../tests/helpers/command";
 import { mockGetMedia, start } from "@mail/../tests/helpers/test_utils";
 
-import { browser } from "@web/core/browser/browser";
 import { patchWithCleanup } from "@web/../tests/helpers/utils";
 import { assertSteps, click, contains, step, triggerEvents } from "@web/../tests/utils";
+import { browser } from "@web/core/browser/browser";
 
 QUnit.module("call");
 
@@ -272,4 +272,37 @@ QUnit.test("should also invite to the call when inviting to the channel", async 
     await click(".o-discuss-ChannelInvitation-selectable", { text: "TestPartner" });
     await click("[title='Invite to Channel']:enabled");
     await contains(".o-discuss-CallParticipantCard.o-isInvitation");
+});
+
+QUnit.test("should not show context menu on participant card when not in a call", async () => {
+    mockGetMedia();
+    const pyEnv = await startServer();
+    const channelId = pyEnv["discuss.channel"].create({
+        name: "General",
+    });
+    pyEnv["discuss.channel.rtc.session"].create([
+        {
+            channel_member_id: pyEnv["discuss.channel.member"].create({
+                channel_id: channelId,
+                partner_id: pyEnv["res.partner"].create({ name: "Awesome Partner" }),
+            }),
+            channel_id: channelId,
+        },
+    ]);
+    const { openDiscuss } = await start();
+    openDiscuss(channelId);
+    await contains(".o-discuss-CallParticipantCard[title='Awesome Partner']");
+    await contains(
+        ".o-discuss-CallParticipantCard[title='Awesome Partner'] > .o-discuss-CallParticipantCard-overlay + i",
+        { count: 0 }
+    );
+    await triggerEvents(".o-discuss-CallParticipantCard[title='Awesome Partner']", ["contextmenu"]);
+    await contains(".o-discuss-CallContextMenu", { count: 0 });
+    await click("[title='Join Call']");
+    await contains(
+        ".o-discuss-CallParticipantCard[title='Awesome Partner'] > .o-discuss-CallParticipantCard-overlay + i",
+        { count: 1 }
+    );
+    await triggerEvents(".o-discuss-CallParticipantCard[title='Awesome Partner']", ["contextmenu"]);
+    await contains(".o-discuss-CallContextMenu", { count: 1 });
 });
