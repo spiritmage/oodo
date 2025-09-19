@@ -55,6 +55,7 @@ export class Dialog extends Component {
         },
         withBodyPadding: { type: Boolean, optional: true },
         onExpand: { type: Function, optional: true },
+        onMobilesnippet: { type: Boolean, optional: true },
     };
     static defaultProps = {
         contentClass: "",
@@ -70,6 +71,7 @@ export class Dialog extends Component {
 
     setup() {
         this.modalRef = useForwardRefToParent("modalRef");
+        this.isMobilePreview  = false;
         useActiveElement("modalRef");
         this.data = useState(this.env.dialogData);
         useHotkey("escape", () => this.onEscape());
@@ -118,6 +120,16 @@ export class Dialog extends Component {
 
     get isFullscreen() {
         return this.props.fullscreen || this.env.isSmall;
+    }
+
+    toggleMobilePreview() {
+        this.isMobilePreview = !this.isMobilePreview;
+        const dialogContent = this.modalRef.el.querySelector("iframe").contentDocument.querySelector("body");
+        if (this.isMobilePreview) {
+            dialogContent.classList.add("o_preview_mobile");
+        } else {
+            dialogContent.classList.remove("o_preview_mobile");
+        }
     }
 
     get contentStyle() {
