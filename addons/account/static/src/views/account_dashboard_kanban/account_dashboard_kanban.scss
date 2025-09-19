@@ -4,7 +4,7 @@
         border: 1px dashed $border-color;
         &.drag_to_card {
             border-color: $o-brand-primary;
-            background-color: #F2EDF0;
+            background-color: $o-view-background-color;
         }
     }
 }
