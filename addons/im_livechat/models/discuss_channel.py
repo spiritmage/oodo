@@ -989,3 +989,22 @@ class DiscussChannel(models.Model):
                     "operatorFound": True,
                 },
             ).bus_send()
+
+    def _find_or_create_persona_for_channel(
+        self,
+        guest_name,
+        timezone,
+        country_code,
+        create_member_params=None,
+        post_joined_message=True,
+    ):
+        self.ensure_one()
+        if self.livechat_end_dt:
+            return self.env["res.partner"], self.env["mail.guest"]
+        return super()._find_or_create_persona_for_channel(
+            guest_name,
+            timezone,
+            country_code,
+            create_member_params=create_member_params,
+            post_joined_message=post_joined_message,
+        )
