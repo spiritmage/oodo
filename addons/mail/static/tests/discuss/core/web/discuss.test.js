@@ -167,6 +167,20 @@ test("Chat is pinned on other tabs when joined", async () => {
     await contains(`${env2.selector} .o-mail-DiscussSidebar-item`, { text: "Jerry Golay" });
 });
 
+test("open OdooBot DM on opening discuss for the first time", async () => {
+    const pyEnv = await startServer();
+    pyEnv["discuss.channel"].create({
+        channel_member_ids: [
+            Command.create({ partner_id: serverState.partnerId }),
+            Command.create({ partner_id: serverState.odoobotId }),
+        ],
+        channel_type: "chat",
+    });
+    await start();
+    await openDiscuss();
+    await contains(".o-mail-DiscussContent-threadName", { value: "OdooBot" });
+});
+
 test("no conversation selected when opening non-existing channel in discuss", async () => {
     await startServer();
     await start();

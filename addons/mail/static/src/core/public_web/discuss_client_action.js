@@ -68,6 +68,7 @@ export class DiscussClientAction extends Component {
         if (!parsedActiveId) {
             this.store.discuss.thread = undefined;
             this.store.discuss.hasRestoredThread = true;
+            this.store.odoobot?.searchChat()?.setAsDiscussThread(false);
             return;
         }
         const [model, id] = parsedActiveId;
