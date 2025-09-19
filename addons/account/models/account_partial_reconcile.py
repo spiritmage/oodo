@@ -653,6 +653,10 @@ class AccountPartialReconcile(models.Model):
         ).create(moves_to_create_and_post + moves_to_create_in_draft)
         moves[:len(moves_to_create_and_post)]._post(soft=False)
 
+        # Since the creation of the lines skips the sync with the move, we have to synchronize move_name manually
+        for move in moves:
+            move.line_ids.move_name = move.name
+
         # Reconcile the tax lines being on a reconcile tax basis transfer account.
         reconciliation_plan = []
         for lines, move_index, sequence in to_reconcile_after:
