@@ -17,6 +17,20 @@ def _get_headers(filename, filetype, content):
     ]
 
 
+def _generate_error_txt_file(missing_documents: list[str]):
+    content = _("Error: Couldn't Generate Documents for the Following\n")
+    content += "\n".join(missing_documents)
+    return {
+        'filename': "error.txt",
+        'filetype': 'text/plain',
+        'content': content,
+    }
+
+
+def _remove_duplicate_files(docs_data: list[dict]):
+    return list({doc['filename']: doc for doc in docs_data}.values())
+
+
 def _build_zip_from_data(docs_data):
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, 'w', compression=zipfile.ZIP_DEFLATED) as zipfile_obj:
@@ -61,7 +75,27 @@ class AccountDocumentDownloadController(http.Controller):
             doc_data = docs_data[0]
             headers = _get_headers(doc_data['filename'], doc_data['filetype'], doc_data['content'])
             return request.make_response(doc_data['content'], headers)
-        elif len(docs_data) > 1:
+        if len(docs_data) > 1:
             zip_content = _build_zip_from_data(docs_data)
             headers = _get_headers(_('invoices') + '.zip', 'zip', zip_content)
             return request.make_response(zip_content, headers)
+        raise UserError(_("There are no available documents to export."))
+
+    @http.route('/account/download_move_attachments/<models("account.move"):moves>', type='http', auth='user')
+    def _get_move_attachments(self, moves):
+        moves.check_access('read')
+        moves.line_ids.check_access('read')
+        docs_data = [{
+            'filename': attachment.name,
+            'filetype': attachment.mimetype,
+            'content': attachment.raw,
+        } for attachment in moves.attachment_ids + moves.message_main_attachment_id]
+        if docs_data:
+            if missing_docs := [move.name for move in moves if move.state == 'posted' and not move.attachment_ids + move.message_main_attachment_id]:
+                docs_data.append(_generate_error_txt_file(missing_docs))
+            title = _("invoices") if moves[0].move_type == 'out_invoice' else _("bills") if moves[0].move_type == 'in_invoice' else _("entries")
+            docs_data = _remove_duplicate_files(docs_data)
+            zip_content = _build_zip_from_data(docs_data)
+            headers = _get_headers(title + '.zip', 'zip', zip_content)
+            return request.make_response(zip_content, headers)
+        raise UserError(_("There are no available documents to export. Please ensure the selected invoices have been sent or contain PDF/XML files."))
