@@ -372,6 +372,10 @@ export class FormOptionPlugin extends Plugin {
                 );
                 locationEl.insertAdjacentElement("beforebegin", renderField(_field));
             });
+            const emailTo = formInfo.fields?.find(field => field.name === 'email_to');
+            if (emailTo) {
+                this.addHiddenField(el, emailTo.defaultValue, emailTo.name);
+            }
         }
     }
     /**
