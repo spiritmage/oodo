@@ -101,7 +101,7 @@ class SaleOrder(models.Model):
         for dm in self._get_delivery_methods():
             if (
                 dm.delivery_type == 'in_store'
-                and dm.id != self.carrier_id.id
+                and not self.pickup_location_data
                 and len(dm.warehouse_ids) == 1
             ):
                 pickup_location_data = dm.warehouse_ids[0]._prepare_pickup_location_data()
@@ -153,3 +153,13 @@ class SaleOrder(models.Model):
         ):
             return new_qty, ''
         return super()._verify_updated_quantity(order_line, product_id, new_qty, **kwargs)
+
+    def _set_delivery_method(self, delivery_method, rate=None):
+        """ Override of the `website_sale` to set the default pickup location data for
+        in_store delivery method since carrier_id needs to be set before pickup location
+        can be set. """
+
+        super()._set_delivery_method(delivery_method, rate)
+        if delivery_method.delivery_type == 'in_store':
+            if pickup_location_data := self._prepare_in_store_default_location_data().get("default_pickup_locations"):
+                self._set_pickup_location(json.dumps(pickup_location_data[delivery_method.id]["pickup_location_data"]))
