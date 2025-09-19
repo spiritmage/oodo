@@ -5296,6 +5296,11 @@ class BaseModel(metaclass=MetaModel):
             ids = (ids,)
         else:
             ids = tuple(ids)
+            # XXX first assert just to skip checking mixing (and get better errors)
+            assert all(ids) or all(x or isinstance(x, NewId) for x in ids), "falsy real id"
+            if not (all(ids) or all(isinstance(x, NewId) for x in ids)):
+                _logger.warning("mixing real and new ids", stack_info=True)
+            #assert all(ids) or all(isinstance(x, NewId) for x in ids), "falsy real id or mixing real and newids"
         return self.__class__(self.env, ids, ids)
 
     #
