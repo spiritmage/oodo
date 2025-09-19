@@ -896,6 +896,24 @@ export class SelfOrder extends Reactive {
         return this.config.use_presets && this.models["pos.preset"].length > 1;
     }
 
+    get orderLineNotSend() {
+        const changes = this.currentOrder.changes;
+        return Object.entries(changes).reduce(
+            (acc, [key, value]) => {
+                if (value.qty && value.qty > 0) {
+                    const line = this.models["pos.order.line"].getBy("uuid", key);
+                    if (!line.combo_parent_id) {
+                        acc.count += value.qty;
+                    }
+                    acc.price += line.getDisplayPriceWithQty(value.qty);
+                    acc.tax += line.getAllPrices(value.qty).tax;
+                }
+                return acc;
+            },
+            { price: 0, count: 0, tax: 0 }
+        );
+    }
+
     get kioskBackgroundImage() {
         const bgImage = this.config._self_ordering_image_background_ids[0];
         if (bgImage) {
