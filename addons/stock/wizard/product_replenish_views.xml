@@ -38,6 +38,7 @@
                     <button name="launch_replenishment"
                         string="Confirm"
                         type="object"
+                        context="{'manual_replenishment': True}"
                         data-hotkey="q"
                         class="btn-primary"/>
                     <button string="Discard"

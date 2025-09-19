@@ -55,6 +55,7 @@
                 <field name="deadline_date" string="Deadline" optional="hide"/>
                 <field name="company_id" optional="hide" readonly="1" groups="base.group_multi_company"/>
                 <button name="action_replenish" string="Order" type="object" class="o_replenish_buttons" icon="fa-truck"
+                    context="{'manual_replenishment': True}"
                     invisible="qty_to_order &lt;= 0.0"/>
                 <button name="action_replenish_auto" string="Automate" type="object" class="o_replenish_buttons" icon="fa-refresh"
                     invisible="qty_to_order &lt;= 0.0 or trigger == 'auto'"/>
