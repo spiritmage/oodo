@@ -426,7 +426,7 @@
                     href="/odoo/action-payment.action_activate_stripe"
                     role="button"
                     class="btn btn-primary me-2"
-                > ACTIVATE STRIPE </a>
+                > CONNECT STRIPE </a>
                 <a
                     t-if="availability_report"
                     role="button"
