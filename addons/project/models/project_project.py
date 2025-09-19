@@ -133,7 +133,7 @@ class ProjectProject(models.Model):
              "- Edit: Same as above, with access to all tasks.\n\n"
              "Other Rules:\n"
              "- Internal users can open a task from a direct link, even without project access.\n"
-             "- Project admins have access to private projects, even if not followers.\n")
+             "- System admins have access to private projects, even if not followers.\n")
     privacy_visibility_warning = fields.Char('Privacy Visibility Warning', compute='_compute_privacy_visibility_warning', export_string_translation=False)
     access_instruction_message = fields.Char('Access Instruction Message', compute='_compute_access_instruction_message', export_string_translation=False)
     date_start = fields.Date(string='Start Date', copy=False)
@@ -1201,10 +1201,20 @@ class ProjectProject(models.Model):
         for project in self:
             if project.privacy_visibility == new_visibility:
                 continue
-            if new_visibility in ['invited_users', 'portal']:
-                project.message_subscribe(partner_ids=project.partner_id.ids)
-                for task in project.task_ids.filtered('partner_id'):
-                    task.message_subscribe(partner_ids=task.partner_id.ids)
+            if new_visibility in ['invited_users', 'followers', 'portal']:
+                partner_list = [self.env.user.partner_id.id, project.partner_id.id]
+                tasks = project.task_ids
+                partner_task_list = tasks.partner_id.ids + self.env.user.partner_id.ids
+                if new_visibility == 'followers':
+                    partner_list.remove(project.partner_id.id)
+                    partner_task_list = [self.env.user.partner_id.id]
+                if new_visibility == 'portal':
+                    partner_list.remove(self.env.user.partner_id.id)
+                    tasks.filtered('partner_id')
+                    partner_task_list = tasks.partner_id.ids
+                project.message_subscribe(partner_ids=partner_list)
+                tasks.message_subscribe(partner_ids=partner_task_list)
+
             elif project.privacy_visibility in ['invited_users', 'portal']:
                 portal_users = project.message_partner_ids.user_ids.filtered('share')
                 project.message_unsubscribe(partner_ids=portal_users.partner_id.ids)
