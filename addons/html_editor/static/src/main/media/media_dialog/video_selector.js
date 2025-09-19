@@ -5,6 +5,7 @@ import { debounce } from "@web/core/utils/timing";
 
 import { Component, useState, useRef, onMounted, status } from "@odoo/owl";
 import { Switch } from "@html_editor/components/switch/switch";
+import { closestElement } from "@html_editor/utils/dom_traversal";
 
 class VideoOption extends Component {
     static template = "html_editor.VideoOption";
@@ -65,6 +66,7 @@ export class VideoSelector extends Component {
             platform: null,
             vimeoPreviews: [],
             errorMessage: "",
+            isVertical: false,
         });
 
         this.PLATFORMS = {
@@ -72,6 +74,8 @@ export class VideoSelector extends Component {
             dailymotion: "dailymotion",
             vimeo: "vimeo",
             youku: "youku",
+            instagram: "instagram",
+            facebook: "facebook",
         };
 
         this.platformParams = {
@@ -122,6 +126,15 @@ export class VideoSelector extends Component {
                 platforms: [this.PLATFORMS.dailymotion],
                 urlParameter: () => "sharing-enable=0",
             },
+            is_vertical: {
+                label: _t("Vertical"),
+                platforms: [
+                    this.PLATFORMS.youtube,
+                    this.PLATFORMS.instagram,
+                    this.PLATFORMS.facebook,
+                ],
+                urlParameter: () => "vertical",
+            },
             start_from: {
                 label: _t("Start at"),
                 platforms: [
@@ -144,9 +157,12 @@ export class VideoSelector extends Component {
                     "";
                 if (src) {
                     this.state.urlInput = src;
-                    if (!src.includes("https:") && !src.includes("http:")) {
+                    if (!src.startsWith("https:") && !src.startsWith("http:")) {
                         this.state.urlInput = "https:" + this.state.urlInput;
                     }
+                    this.state.isVertical =
+                        closestElement(this.props.media, ".media_iframe_video")?.dataset
+                            .isVertical === "true";
                     await this.syncOptionsWithUrl();
                     if (status(this) === "destroyed") {
                         return;
@@ -193,6 +209,9 @@ export class VideoSelector extends Component {
     async onChangeOption(optionId) {
         this.state.options = this.state.options.map((option) => {
             if (option.id === optionId) {
+                if (option.id === "is_vertical") {
+                    this.state.isVertical = !this.state.isVertical;
+                }
                 // used "0" here, to set the initial "startAt" value if option is toggled on,
                 // for other option it works as truthy value.
                 return { ...option, value: !option.value && "00:00" };
@@ -226,7 +245,7 @@ export class VideoSelector extends Component {
 
         // Detect if we have an embed code rather than an URL
         const embedMatch = this.state.urlInput.match(/(src|href)=["']?([^"']+)?/);
-        if (embedMatch && embedMatch[2].length > 0 && embedMatch[2].indexOf("instagram")) {
+        if (embedMatch && embedMatch[2]?.length > 0 && embedMatch[2].indexOf("instagram")) {
             embedMatch[1] = embedMatch[2]; // Instagram embed code is different
         }
         const url = embedMatch ? embedMatch[1] : this.state.urlInput;
@@ -253,6 +272,10 @@ export class VideoSelector extends Component {
             platform,
         } = await this._getVideoURLData(url, options);
 
+        // not a URL based options, that's why manually assigned.
+        if (params) {
+            params.isVertical = this.state.isVertical;
+        }
         if (!src) {
             this.state.errorMessage = _t("The provided url is not valid");
         } else if (!platform) {
@@ -303,10 +326,16 @@ export class VideoSelector extends Component {
         return selectedMedia.map((video) => {
             const div = document.createElement("div");
             div.dataset.oeExpression = video.src;
-            div.innerHTML =
-                '<div class="css_editable_mode_display"></div>' +
-                '<div class="media_iframe_video_size" contenteditable="false"></div>' +
-                '<iframe frameborder="0" contenteditable="false" allowfullscreen="allowfullscreen"></iframe>';
+            const isVertical = !!video?.params?.isVertical;
+            div.dataset.isVertical = isVertical;
+            const isVerticalClass = isVertical
+                ? "media_iframe_video_size_for_vertical"
+                : "media_iframe_video_size";
+            div.innerHTML = `
+                <div class="css_editable_mode_display"></div>
+                <div class="${isVerticalClass}" contenteditable="false"></div>
+                <iframe loading="lazy" frameborder="0" contenteditable="false" allowfullscreen="allowfullscreen"></iframe>
+            `;
 
             div.querySelector("iframe").src = video.src;
             return div;
@@ -338,33 +367,41 @@ export class VideoSelector extends Component {
      */
     async syncOptionsWithUrl() {
         await this.updateVideo();
-        if (!URL.canParse(this.state.urlInput)) {
-            return;
-        }
-        const parsedUrl = new URL(this.state.urlInput);
-        const urlParams = parsedUrl.searchParams;
-        this.state.options = this.state.options.map((option) => {
-            const urlParameter = this.OPTIONS[option.id].urlParameter();
-            let value = "";
+        if (URL.canParse(this.state.urlInput)) {
+            const parsedUrl = new URL(this.state.urlInput);
+            const urlParams = parsedUrl.searchParams;
+            this.state.options = this.state.options.map((option) => {
+                const urlParameter = this.OPTIONS[option.id].urlParameter();
+                let value = "";
 
-            switch (urlParameter) {
-                case "#t=":
-                    value = this.parseTimeToSeconds(this.state.urlInput.split("#t=")[1]);
-                    break;
-                case "start":
-                    value = urlParams.get("start") || urlParams.get("t");
-                    break;
-                case "startTime":
-                    value = urlParams.get("startTime") || urlParams.get("start");
-                    break;
-                default:
-                    value = this.state.urlInput.includes(urlParameter);
-            }
-            if (option.id === "start_from" && value === "0") {
-                return { ...option, value: "00:00" };
-            }
-            return { ...option, value: value || "" };
-        });
+                switch (urlParameter) {
+                    case "#t=":
+                        value = this.parseTimeToSeconds(this.state.urlInput.split("#t=")[1]);
+                        break;
+                    case "start":
+                        value = urlParams.get("start") || urlParams.get("t");
+                        break;
+                    case "startTime":
+                        value = urlParams.get("startTime") || urlParams.get("start");
+                        break;
+                    case "vertical":
+                        value = this.state.isVertical ? "1" : "";
+                        break;
+                    default:
+                        value = this.state.urlInput.includes(urlParameter);
+                }
+                if (option.id === "start_from" && value === "0") {
+                    return { ...option, value: "00:00" };
+                }
+                return { ...option, value: value || "" };
+            });
+        } else {
+            this.state.options = this.state.options.map((option) => {
+                if (option.id === "is_vertical") {
+                    return { ...option, value: this.state.isVertical ? "1" : "" };
+                }
+            });
+        }
         await this.updateVideo();
     }
 
