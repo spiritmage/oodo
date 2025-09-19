@@ -1298,7 +1298,7 @@ class IrModelFields(models.Model):
         elif field_data['ttype'] == 'monetary':
             # be sure that custom monetary field are always instanciated
             if not self.pool.loaded and \
-                field_data['currency_field'] and not self._is_manual_name(field_data['currency_field']):
+                field_data['currency_field'] and not fields.is_manual_field_name(field_data['currency_field']):
                 return
             attrs['currency_field'] = field_data['currency_field']
         # add compute function if given
@@ -1306,6 +1306,7 @@ class IrModelFields(models.Model):
             attrs['compute'] = make_compute(field_data['compute'], field_data['depends'])
         return attrs
 
+    # TODO: remove in master
     @api.model
     def _is_manual_name(self, name):
         return name.startswith('x_')

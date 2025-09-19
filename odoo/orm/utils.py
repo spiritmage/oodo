@@ -126,6 +126,13 @@ def expand_ids(id0, ids):
             seen.add(id_)
 
 
+def is_manual_field_name(name):
+    """ Check a field's name against the pattern used to identify manual fields.
+        This function can be overriden to use a different pattern.
+    """
+    return name.startswith('x_')
+
+
 class OriginIds:
     """ A reversible iterable returning the origin ids of a collection of ``ids``.
         Actual ids are returned as is, and ids without origin are not returned.

@@ -10,7 +10,7 @@ from types import MappingProxyType
 
 from . import models
 from . import fields  # must be imported after models
-from .utils import check_pg_name
+from .utils import check_pg_name, is_manual_field_name
 from odoo.exceptions import ValidationError
 from odoo.tools import (
     OrderedSet,
@@ -589,7 +589,7 @@ def add_field(model_cls: type[BaseModel], name: str, field: Field):
         isinstance(getattr(model, name, None), fields.Field)
         for model in [model_cls] + [model_cls.pool[inherit] for inherit in model_cls._inherits]
     )
-    if not (is_class_field or name.startswith('x_')):
+    if not (is_class_field or is_manual_field_name(name)):
         raise ValidationError(  # pylint: disable=missing-gettext
             f"The field `{name}` is not defined in the `{model_cls._name}` Python class and does not start with 'x_'"
         )
