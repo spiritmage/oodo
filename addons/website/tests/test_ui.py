@@ -673,6 +673,10 @@ class TestUi(HttpCaseWithWebsiteUser):
     def test_website_add_snippet_dialog(self):
         self.start_tour("/", "website_add_snippet_dialog", login="admin")
 
+    def test_anchor_on_accordion_item(self):
+        self.start_tour("/", "anchor_on_accordion_item", login="admin")
+        self.start_tour("/#What-services-does-your-company-offer-%3F", "check_anchor_on_accordion", login="admin")
+
     def test_popup_visibility_option(self):
         self.start_tour("/", "website_popup_visibility_option", login="admin")
 
