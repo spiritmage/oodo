@@ -549,7 +549,14 @@ class HolidaysAllocation(models.Model):
                         carryover_period_end = min(carryover_period_end, carryover_level_last_date)
                     # Handle the special case for hourly/daily accruals. Carryover_period_end should be equal to last_carryover_date
                     # because the carryover period is just 1 day.
-                    if carryover_level.frequency == 'hourly' or carryover_level.frequency == 'daily':
+                    # Adjust carryover_period_end based on single-level plan
+                    if (
+                        carryover_level.frequency in ('hourly', 'daily')
+                        or (
+                            len(level_ids) == 1
+                            and last_carryover_date.month != carryover_period_end.month
+                        )
+                    ):
                         carryover_period_end = last_carryover_date
                     # Carryover policy should be only applied to the days accrued on period_end.
                     # Days accrued on level transition date aren't subject to the carryover policy.
