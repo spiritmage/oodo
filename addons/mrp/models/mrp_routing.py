@@ -185,7 +185,7 @@ class MrpRoutingWorkcenter(models.Model):
             'view_mode': 'list,form',
             'domain': ['|', ('bom_id', '=', False), ('bom_id.active', '=', True)],
             'context' : {
-                'bom_id': self.env.context["bom_id"],
+                'bom_id': self.env.context.get("bom_id"),
                 'list_view_ref': 'mrp.mrp_routing_workcenter_copy_to_bom_tree_view',
             }
         }
