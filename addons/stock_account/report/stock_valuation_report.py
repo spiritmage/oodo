@@ -32,6 +32,14 @@ class StockValuationReport(models.AbstractModel):
             date = fields.Date.from_string(date)
 
         if date == fields.Date.today():
+<<<<<<< 116106e8962de0701080d0395c8203aae2444709
+||||||| 45fcd9716fe8cabd4db2ddbdf54caa8f69d5a013
+            date = False
+        if date:
+=======
+            date = False
+        if not date:
+>>>>>>> e86e2490d392ea2747bec166dbca05a9a9b2ecc5
             inventory_data = company.stock_value()
             accounting_data = company.stock_accounting_value()
         else:
