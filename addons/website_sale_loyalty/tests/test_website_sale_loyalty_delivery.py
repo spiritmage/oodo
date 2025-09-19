@@ -2,6 +2,7 @@
 
 from odoo import Command
 from odoo.tests import HttpCase, tagged
+from odoo.exceptions import ValidationError
 
 from odoo.addons.base.tests.common import DISABLED_MAIL_CONTEXT
 from odoo.addons.payment import utils as payment_utils
@@ -222,3 +223,26 @@ class TestWebsiteSaleDelivery(HttpCase, WebsiteSaleCommon):
             payment_values = WebsiteSale()._get_express_shop_payment_values(self.cart)
 
         self.assertEqual(payment_values['minor_amount'], amount_without_delivery)
+
+    def test_discount_code_rule_behavior_after_archive_unarchive(self):
+        """
+        Test that applying a discount code works correctly after archiving and unarchiving a program,
+        and that duplicate codes are disallowed while archived.
+        """
+        def create_program_with_code(code):
+            return self.env['loyalty.program'].create({
+                'name': 'Discount delivery',
+                'program_type': 'promo_code',
+                'rule_ids': [Command.create({
+                    'code': code,
+                    'minimum_amount': 0,
+                })],
+            })
+        program = create_program_with_code("FREE")
+        program.action_archive()
+        with self.assertRaises(ValidationError):
+            create_program_with_code("FREE")
+        program.action_unarchive()
+        self.cart._try_apply_code("FREE")
+        rule = self.cart.code_enabled_rule_ids.filtered(lambda r: r.code == "FREE")
+        self.assertEqual(len(rule), 1)

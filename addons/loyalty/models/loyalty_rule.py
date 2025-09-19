@@ -91,7 +91,7 @@ class LoyaltyRule(models.Model):
         mapped_codes = self.filtered('code').mapped('code')
         # Program code must be unique
         if len(mapped_codes) != len(set(mapped_codes)) or\
-            self.env['loyalty.rule'].search_count(
+            self.env['loyalty.rule'].with_context(active_test=False).search_count(
                 [('mode', '=', 'with_code'), ('code', 'in', mapped_codes), ('id', 'not in', self.ids)]):
             raise ValidationError(_('The promo code must be unique.'))
         # Prevent coupons and programs from sharing a code
