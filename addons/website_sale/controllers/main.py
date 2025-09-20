@@ -551,7 +551,6 @@ class WebsiteSale(payment_portal.PaymentPortal):
         # Compatibility pre-v14
         # Redirect to the "correct" product URL, which doesn't include `/product`, and where the
         # category has been removed from the query parameters and added to the path.
-        category = int(category) if str(category).isdigit() else False
         category = self._validate_and_get_category(category)
         query = self._get_filtered_query_string(
             request.httprequest.query_string.decode(), keys_to_remove=['category']
@@ -1824,8 +1823,11 @@ class WebsiteSale(payment_portal.PaymentPortal):
         :rtype: product.public.category
         """
         ProductCategory = request.env['product.public.category']
+        if isinstance(category, ProductCategory.__class__) and category.can_access_from_current_website():
+            return category
+        category = int(category) if str(category).isdigit() else False
         if (
-            (category := ProductCategory.browse(category and int(category)).exists())
+            (category := ProductCategory.browse(category).exists())
             and category.can_access_from_current_website()
         ):
             return category
