@@ -346,10 +346,17 @@ class TestPurchaseStockReports(TestReportsCommon):
         Receive 6 x P without backorder
         -> 60% received
         """
+        """
+        If a product does not have a categ_id, then also
+        vendor delay report should still be generated for it.
+        """
+        product = self.env['product.product'].create({
+            'name': 'Product without category',
+        })
         po_form = Form(self.env['purchase.order'])
         po_form.partner_id = self.partner
         with po_form.order_line.new() as line:
-            line.product_id = self.product
+            line.product_id = product
             line.product_qty = 10
         po = po_form.save()
         po.button_confirm()
@@ -364,7 +371,8 @@ class TestPurchaseStockReports(TestReportsCommon):
             [('partner_id', '=', self.partner.id)],
             ['product_id'],
             ['on_time_rate:sum', 'qty_on_time:sum', 'qty_total:sum'],
-        )['groups'][0]
-        self.assertEqual(data['qty_on_time:sum'], 6)
-        self.assertEqual(data['qty_total:sum'], 10)
-        self.assertEqual(data['on_time_rate:sum'], 60)
+        )['groups']
+        self.assertTrue(data, "Vendor delay report should return data even if product has no category")
+        self.assertEqual(data[0]['qty_on_time:sum'], 6)
+        self.assertEqual(data[0]['qty_total:sum'], 10)
+        self.assertEqual(data[0]['on_time_rate:sum'], 60)
