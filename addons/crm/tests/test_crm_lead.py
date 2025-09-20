@@ -34,6 +34,28 @@ class TestCRMLead(TestCrmCommon):
         self.assertEqual(lead.state_id, state)
         self.assertEqual(lead.country_id, country)
 
+    def test_partner_inherits_lead_data_on_creation(self):
+        """Test that partner inherits lead data when created via convert lead wizard"""
+        lead = self.env['crm.lead'].create({
+            'name': 'Test Lead',
+            'phone': '+123456789',
+        })
+
+        with self.debug_mode():
+            partner_form = Form(self.env['res.partner'].with_context({
+                'res_partner_search_mode': 'customer',
+                'active_model': 'crm.lead',
+                'active_id': lead.id,
+                'active_ids': [lead.id],
+            }))
+
+            # The partner should inherit data from the lead
+            partner_form.name = 'New Partner Name'
+            new_partner = partner_form.save()
+
+            # Verify the partner inherited lead contact data
+            self.assertEqual(new_partner.phone, '+123456789')
+
     @users('user_sales_leads')
     def test_crm_lead_contact_fields_mixed(self):
         """ Test mixed configuration from partner: both user input and coming
