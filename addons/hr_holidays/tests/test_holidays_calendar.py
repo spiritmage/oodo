@@ -42,3 +42,19 @@ class TestHolidaysCalendar(HttpCase, TestHrHolidaysCommon):
         self.assertEqual(last_leave.date_from.weekday(), 3, "It should be Thursday")
         self.assertEqual(last_leave.date_from.hour, expected_leave_start, "Wrong start of the day")
         self.assertEqual(last_leave.date_to.hour, expected_leave_end, "Wrong end of the day")
+
+    def test_time_type_other(self):
+        leave_type = self.env['hr.leave.type'].create({
+            'name': 'Home office',
+            'time_type': 'other',
+            'requires_allocation': False,
+        })
+        self.leave_1 = self.env['hr.leave'].create({
+            'name': 'Home working',
+            'employee_id': self.employee_hruser_id,
+            'holiday_status_id': leave_type.id,
+            'date_from': date(2020, 4, 2),
+            'date_to': date(2020, 4, 2),
+        })
+        self.leave_1.action_approve()
+        self.assertFalse(self.env['account.analytic.line'].search([("holiday_id", "=", self.leave_1.id)]))
