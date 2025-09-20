@@ -161,6 +161,7 @@ class ProductProduct(models.Model):
         self.ensure_one()
 
         base_url = website.get_base_url()
+        request_product = self.product_tmpl_id
         markup_data = {
             '@context': 'https://schema.org',
             '@type': 'Product',
@@ -169,9 +170,11 @@ class ProductProduct(models.Model):
             'image': f'{base_url}{website.image_url(self, "image_1920")}',
             'offers': {
                 '@type': 'Offer',
-                'price': float_round(request.pricelist._get_product_price(
-                    self, quantity=1, target_currency=website.currency_id
-                ), 2),
+                'price': float_round(
+                    request_product._get_sales_prices(website)[request_product.id]['price_reduce']
+                    or request.pricelist._get_product_price(
+                        self, quantity=1, target_currency=website.currency_id
+                    ), 2),
                 'priceCurrency': website.currency_id.name,
             },
         }

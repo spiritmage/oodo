@@ -59,6 +59,32 @@ class TestWebsiteSaleProductTemplate(WebsiteSaleCommon):
             markup_data = product_template._to_markup_data(self.website)
         self.assertEqual(markup_data['@type'], 'Product')
 
+    def test_markup_data_uses_taxes_excluded_price_when_configured_on_website(self):
+        self.env['res.config.settings'].create({
+            'show_line_subtotals_tax_selection': 'tax_excluded'
+        }).execute()
+        product_template = self.env['product.template'].create({
+            'name': 'Test product',
+            'list_price': 1,
+        })
+        website = self.website
+        with MockRequest(website.env, website=website):
+            markup_data = product_template._to_markup_data(self.website)
+        self.assertEqual(markup_data['offers']['price'], 1)
+
+    def test_markup_data_uses_taxes_included_price_when_configured_on_website(self):
+        self.env['res.config.settings'].create({
+            'show_line_subtotals_tax_selection': 'tax_included'
+        }).execute()
+        product_template = self.env['product.template'].create({
+            'name': 'Test product',
+            'list_price': 1,
+        })
+        website = self.website
+        with MockRequest(website.env, website=website):
+            markup_data = product_template._to_markup_data(self.website)
+        self.assertEqual(markup_data['offers']['price'], 1.15)
+
     def test_remove_archived_products_from_cart(self):
         """Archived products shouldn't appear in carts"""
         self.product.action_archive()
