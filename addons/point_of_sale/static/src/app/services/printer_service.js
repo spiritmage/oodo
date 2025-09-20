@@ -34,7 +34,10 @@ export class PrinterService extends Reactive {
     }
     async printHtml(el, { webPrintFallback = false } = {}) {
         if (!this.device) {
-            return webPrintFallback && this.printWeb(el);
+            if (webPrintFallback) {
+                setTimeout(() => this.printWeb(el));
+            }
+            return webPrintFallback;
         }
         const printResult = await this.device.printReceipt(el);
         if (printResult.successful) {
