@@ -446,7 +446,18 @@ class SaleOrder(models.Model):
     def _compute_team_id(self):
         cached_teams = {}
         for order in self:
-            default_team_id = self.env.context.get('default_team_id', False) or order.partner_id.team_id.id or order.team_id.id
+            allowed_company_ids = self.env.companies.ids
+            default_team_id = self.env.context.get('default_team_id', False)
+            if not default_team_id:
+                partner_team = order.partner_id.team_id
+                order_team = order.team_id
+                if partner_team and partner_team.company_id.id in allowed_company_ids:
+                    default_team_id = partner_team.id
+                elif order_team and order_team.company_id.id in allowed_company_ids:
+                    default_team_id = order_team.id
+                else:
+                    default_team_id = False
+
             user_id = order.user_id.id
             company_id = order.company_id.id
             key = (default_team_id, user_id, company_id)
