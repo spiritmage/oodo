@@ -28,6 +28,7 @@ export class CrmColumnProgress extends ColumnProgress {
         if (aggregatedValue.value && rrField.currency_field) {
             currency = getCurrency(session.company_currency_id);
         }
+        aggregatedValue.value = Number(aggregatedValue.value)
         return { ...aggregatedValue, currency };
     }
 }
