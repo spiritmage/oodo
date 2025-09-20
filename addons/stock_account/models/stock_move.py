@@ -502,3 +502,17 @@ class StockMove(models.Model):
         if valued_type == 'out':
             return self.location_dest_id and self.location_dest_id.usage == 'supplier'
         return bool(self.picking_id.return_picking_id)
+
+    def write(self, vals):
+        if 'move_line_ids' in vals:
+            if any(move.product_id.lot_valuated and move.has_tracking in ['lot', 'serial'] for move in self):
+                for move_line in vals['move_line_ids']:
+                    if len(move_line) == 3:
+                        action, dummy, data = move_line
+                        if action == 0 and not (data.get('lot_name', False) or data.get('lot_id', False)):
+                            raise UserError(_('This product is valuated by lot: an explicit Lot/Serial number is required when creating a new line'))
+        elif 'quantity' in vals:
+            for move in self.filtered(lambda move: move.product_id.lot_valuated and move.has_tracking in ['lot', 'serial']):
+                if vals['quantity'] != sum(lot.product_qty for lot in move.lot_ids):
+                    raise UserError(_('This product is valuated by lot: an explicit Lot/Serial number is required when adding quantity'))
+        return super().write(vals)
