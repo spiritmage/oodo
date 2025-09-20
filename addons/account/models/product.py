@@ -309,6 +309,7 @@ class ProductProduct(models.Model):
         :param name:            The name of the product.
         :param default_code:    The default_code of the product.
         :param barcode:         The barcode of the product.
+<<<<<<< 49ded6db5f3eddc8c1245b27f81932aa76d58f47
         :returns:               An ordered list of product domains and their associated priority.
         :rtype: list[tuple[int, Domain]]
         """
@@ -321,3 +322,71 @@ class ProductProduct(models.Model):
             name = name.split('\n', 1)[0]  # Cut sales description from the name
             sorted_domains += [(15, Domain('name', '=', name)), (20, Domain('name', 'ilike', name))]
         return sorted_domains
+||||||| c0a7b51c9e14d29cefa96c29dd716b7aec698818
+        :param company:         The company of the product.
+        :param extra_domain:    Any extra domain to add to the search.
+        :returns:               A product or an empty recordset if not found.
+        '''
+        if name and '\n' in name:
+            # cut Sales Description from the name
+            name = name.split('\n')[0]
+        domains = []
+        if barcode:
+            domains.append([('barcode', '=', barcode)])
+        if default_code:
+            domains.append([('default_code', '=', default_code)])
+        if name:
+            domains += [[('name', '=', name)], [('name', 'ilike', name)]]
+
+        company = company or self.env.company
+        for company_domain in (
+            [*self.env['res.partner']._check_company_domain(company), ('company_id', '!=', False)],
+            [('company_id', '=', False)],
+        ):
+            products = self.env['product.product'].search(
+                expression.AND([
+                    expression.OR(domains),
+                    company_domain,
+                    extra_domain or [],
+                ]),
+            )
+            for domain in domains:
+                if products_by_domain := products.filtered_domain(domain):
+                    return products_by_domain[0]
+        return self.env['product.product']
+=======
+        :param company:         The company of the product.
+        :param extra_domain:    Any extra domain to add to the search.
+        :returns:               A product or an empty recordset if not found.
+        '''
+        if name and '\n' in name:
+            # cut Sales Description from the name
+            name = name.split('\n')[0]
+        domains = []
+        if barcode:
+            domains.append([('barcode', '=', barcode)])
+        if default_code:
+            domains.append([('default_code', '=', default_code)])
+        if name:
+            domains.append([('name', '=', name)])
+            # avoid matching unrelated products whose names merely contain that short string
+            if len(name) > 4:
+                domains.append([('name', 'ilike', name)])
+
+        company = company or self.env.company
+        for company_domain in (
+            [*self.env['res.partner']._check_company_domain(company), ('company_id', '!=', False)],
+            [('company_id', '=', False)],
+        ):
+            products = self.env['product.product'].search(
+                expression.AND([
+                    expression.OR(domains),
+                    company_domain,
+                    extra_domain or [],
+                ]),
+            )
+            for domain in domains:
+                if products_by_domain := products.filtered_domain(domain):
+                    return products_by_domain[0]
+        return self.env['product.product']
+>>>>>>> 8512520529cf146c43d2e98852e8361bd91c8848
