@@ -17,7 +17,7 @@ import {
     waitStoreFetch,
 } from "@mail/../tests/mail_test_helpers";
 import { describe, test } from "@odoo/hoot";
-import { asyncStep, Command, onRpc, serverState, withUser } from "@web/../tests/web_test_helpers";
+import { Command, serverState, withUser } from "@web/../tests/web_test_helpers";
 
 import { queryFirst } from "@odoo/hoot-dom";
 import { rpc } from "@web/core/network/rpc";
@@ -46,16 +46,13 @@ test("new message from operator displays unread counter", async () => {
             livechatUserId: serverState.publicUserId,
         })
     );
-    setupChatHub({ opened: [channelId] });
-    onRpc("/discuss/channel/messages", () => asyncStep("/discuss/channel/message"));
+    setupChatHub({ folded: [channelId] });
     const userId = serverState.userId;
     listenStoreFetch(["init_messaging", "init_livechat", "discuss.channel"]);
     await start({
         authenticateAs: { ...pyEnv["mail.guest"].read(guestId)[0], _name: "mail.guest" },
     });
-    await waitStoreFetch(["init_messaging", "init_livechat", "discuss.channel"], {
-        stepsAfter: ["/discuss/channel/message"],
-    });
+    await waitStoreFetch(["init_messaging", "init_livechat", "discuss.channel"]);
     // send after init_messaging because bus subscription is done after init_messaging
     await withUser(userId, () =>
         rpc("/mail/message/post", {
@@ -64,7 +61,7 @@ test("new message from operator displays unread counter", async () => {
             thread_model: "discuss.channel",
         })
     );
-    await contains(".o-mail-ChatWindow-counter", { text: "1" });
+    await contains(".o-mail-ChatBubble-counter", { text: "1" });
 });
 
 test.tags("focus required");

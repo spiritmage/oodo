@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="mail.Composer" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o-mail-Composer-coreMain')]" position="attributes">
+            <attribute name="t-att-class">{'o-disabled': this.thread?.composerDisabled}</attribute>
+        </xpath>
+        <xpath expr="//textarea[hasclass('o-mail-Composer-input')]" position="attributes">
+            <attribute name="t-att-disabled">areAllActionsDisabled</attribute>
+        </xpath>
+    </t>
+</templates>
