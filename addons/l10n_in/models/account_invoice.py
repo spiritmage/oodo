@@ -673,13 +673,6 @@ class AccountMove(models.Model):
         }
 
     @api.model
-    def _l10n_in_extract_digits(self, string):
-        if not string:
-            return string
-        matches = re.findall(r"\d+", string)
-        return "".join(matches)
-
-    @api.model
     def _l10n_in_round_value(self, amount, precision_digits=2):
         """
             This method is call for rounding.

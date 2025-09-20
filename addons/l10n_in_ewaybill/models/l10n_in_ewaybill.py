@@ -12,6 +12,7 @@ from itertools import starmap
 from odoo import _, api, fields, models
 from odoo.exceptions import LockError, UserError
 from odoo.addons.l10n_in_ewaybill.tools.ewaybill_api import EWayBillApi, EWayBillError
+from odoo.addons.l10n_in.utils import l10n_in_extract_digits, l10n_in_get_hsn_type
 
 _logger = logging.getLogger(__name__)
 
@@ -388,13 +389,13 @@ class L10nInEwaybill(models.Model):
         if not any(l.product_id for l in invoice_lines):
             error_message.append(_("Ensure that at least one line item includes a product."))
             return error_message
-        if all(l.product_id.type == 'service' for l in invoice_lines if l.product_id):
+        if all(l10n_in_get_hsn_type(l.l10n_in_hsn_code) == 'service' for l in invoice_lines if l.product_id):
             error_message.append(_("You need at least one product having 'Product Type' as stockable or consumable."))
             return error_message
         for line in invoice_lines:
             if (
                 line.display_type == 'product'
-                and line.product_id.type != 'service'
+                and l10n_in_get_hsn_type(line.l10n_in_hsn_code) != 'service'
                 and (hsn_error_message := line._l10n_in_check_invalid_hsn_code())
             ):
                 error_message.append(hsn_error_message)
@@ -562,12 +563,11 @@ class L10nInEwaybill(models.Model):
 
     def _get_l10n_in_ewaybill_line_details(self, line, tax_details):
         sign = self.account_move_id.is_inbound() and -1 or 1
-        extract_digits = self.env['account.move']._l10n_in_extract_digits
         round_value = self.env['account.move']._l10n_in_round_value
         tax_details_by_code = self.env['account.move']._get_l10n_in_tax_details_by_line_code(tax_details.get('tax_details', {}))
         line_details = {
             'productName': line.product_id.name,
-            'hsnCode': extract_digits(line.l10n_in_hsn_code),
+            'hsnCode': l10n_in_extract_digits(line.l10n_in_hsn_code),
             'productDesc': line.name,
             'quantity': line.quantity,
             'qtyUnit': line.product_uom_id.l10n_in_code and line.product_uom_id.l10n_in_code.split('-')[0] or 'OTH',

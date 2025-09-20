@@ -3,6 +3,7 @@ from collections import defaultdict
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.addons.l10n_in.utils import l10n_in_extract_digits
 
 
 class L10nInEwaybill(models.Model):
@@ -146,9 +147,8 @@ class L10nInEwaybill(models.Model):
     def _check_lines(self):
         if self.picking_id:
             error_message = []
-            AccountMove = self.env['account.move']
             for line in self.move_ids:
-                hsn_code = AccountMove._l10n_in_extract_digits(
+                hsn_code = l10n_in_extract_digits(
                     line.product_id.l10n_in_hsn_code
                 )
                 if not hsn_code:
@@ -221,7 +221,7 @@ class L10nInEwaybill(models.Model):
             product = line.product_id
             line_details = {
                 'productName': product.name,
-                'hsnCode': AccountMove._l10n_in_extract_digits(product.l10n_in_hsn_code),
+                'hsnCode': l10n_in_extract_digits(product.l10n_in_hsn_code),
                 'productDesc': product.name,
                 'quantity': line.quantity,
                 'qtyUnit': (
