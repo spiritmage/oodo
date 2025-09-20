@@ -75,6 +75,8 @@ export class FormCompiler extends ViewCompiler {
         let labelText = label.textContent || fieldString;
         if (label.hasAttribute("data-no-label")) {
             labelText = toStringExpression("");
+        } else if (label.hasAttribute("field")) {
+            labelText = `__comp__.props.record.data['${label.getAttribute("field")}']`;
         } else {
             labelText = labelText
                 ? toStringExpression(labelText)
@@ -489,8 +491,11 @@ export class FormCompiler extends ViewCompiler {
             let label = createElement("label");
             copyAttributes(el, label);
             const string = el.getAttribute("string");
+            const field = el.getAttribute("field");
             if (string) {
                 append(label, createTextNode(string));
+            } else if (field) {
+                label.setAttribute("field", field);
             } else if (string === "") {
                 label.setAttribute("data-no-label", "true");
             }

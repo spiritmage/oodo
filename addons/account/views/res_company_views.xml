@@ -59,7 +59,8 @@
                     </div>
                     <group>
                         <group>
-                            <field name="vat"/>
+                            <label for="vat" field="vat_label"/>
+                            <field name="vat" nolabel="1"/>
                             <label for="street" string="Address"/>
                             <div class="o_address_format">
                                 <field name="street" placeholder="Street..." class="o_address_street"/>

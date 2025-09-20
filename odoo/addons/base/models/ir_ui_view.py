@@ -1710,6 +1710,9 @@ actual arch.
         if field and field.groups:
             group_definitions = self.env['res.groups']._get_group_definitions()
             node_info['model_groups'] &= group_definitions.parse(field.groups, raise_if_not_found=False)
+        field_name = node.get('field')
+        if field_name:
+            name_manager.must_have_fields(node, [field_name], node_info, ('field', field_name))
 
     def _postprocess_tag_search(self, node, name_manager, node_info):
         searchpanel = [child for child in node if child.tag == 'searchpanel']
@@ -2074,6 +2077,12 @@ actual arch.
             self._raise_view_error(msg, node)
         else:
             name_manager.must_have_name(for_, '<label for="...">')
+        field_name = node.get('field')
+        if field_name:
+            label_field = name_manager.model._fields.get(field_name)
+            if label_field.type != 'char':
+                msg = _('Label field must be of type char.')
+                self._raise_view_error(msg, node)
 
     def _validate_tag_page(self, node, name_manager, node_info):
         if not node_info['validate']:

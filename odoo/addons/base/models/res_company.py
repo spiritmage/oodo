@@ -3,7 +3,7 @@
 import base64
 import logging
 
-from odoo import api, fields, models, modules, tools
+from odoo import api, fields, models, modules, tools, _
 from odoo.api import SUPERUSER_ID
 from odoo.exceptions import ValidationError, UserError
 from odoo.fields import Command, Domain
@@ -17,7 +17,7 @@ class ResCompany(models.Model):
     _name = 'res.company'
     _description = 'Companies'
     _order = 'sequence, name'
-    _inherit = ['format.address.mixin', 'format.vat.label.mixin']
+    _inherit = ['format.address.mixin']
     _parent_store = True
 
     def copy(self, default=None):
@@ -67,6 +67,7 @@ class ResCompany(models.Model):
     phone = fields.Char(related='partner_id.phone', store=True, readonly=False)
     website = fields.Char(related='partner_id.website', readonly=False)
     vat = fields.Char(related='partner_id.vat', string="Tax ID", readonly=False)
+    vat_label = fields.Char(string='Tax ID Label', compute='_compute_vat_label')
     company_registry = fields.Char(related='partner_id.company_registry', string="Company ID", readonly=False)
     company_registry_placeholder = fields.Char(related='partner_id.company_registry_placeholder')
     paperformat_id = fields.Many2one('report.paperformat', 'Paper format', default=lambda self: self.env.ref('base.paperformat_euro', raise_if_not_found=False))
@@ -224,6 +225,10 @@ class ResCompany(models.Model):
         mapping = dict(self.env.cr.fetchall())
         for company in self:
             company.uninstalled_l10n_module_ids = self.env['ir.module.module'].browse(mapping.get(company.country_id.id))
+
+    @api.depends_context('company')
+    def _compute_vat_label(self):
+        self.vat_label = self.env.company.country_id.vat_label or _("Tax ID")
 
     def install_l10n_modules(self):
         uninstalled_modules = self.uninstalled_l10n_module_ids

@@ -2105,6 +2105,29 @@ test(`label with empty string attribute renders to an empty label`, async () => 
     expect(`label.o_form_label`).toHaveText("");
 });
 
+test(`label with field attribute uses field value as string`, async () => {
+    await mountView({
+        resModel: "partner",
+        type: "form",
+        arch: `
+            <form>
+                <sheet>
+                    <group>
+                        <field name="name" invisible="1"/>
+                        <label for="bar" field="name"/>
+                        <div>
+                            <field name="bar"/>
+                        </div>
+                    </group>
+                </sheet>
+            </form>
+        `,
+        resId: 2,
+    });
+    expect(`label.o_form_label`).toHaveCount(1);
+    expect(`label.o_form_label`).toHaveText("second record");
+});
+
 test(`two mutually exclusive labels with a dynamic invisible attribute`, async () => {
     await mountView({
         resModel: "partner",

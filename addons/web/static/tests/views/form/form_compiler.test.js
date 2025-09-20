@@ -38,6 +38,19 @@ test("label with empty string compiles to FormLabel with empty string", () => {
     expect(compileTemplate(arch)).toHaveOuterHTML(expected);
 });
 
+test("label with field attribute uses field value as string", () => {
+    const arch = /*xml*/ `<form><field field_id="test" name="test"/><label for="test" field="name"/></form>`;
+    const expected = /*xml*/ `
+        <t t-translation="off">
+            <div class="o_form_renderer o_form_nosheet" t-att-class="__comp__.props.class" t-attf-class="{{__comp__.props.record.isInEdition ? 'o_form_editable' : 'o_form_readonly'}} d-block {{ __comp__.props.record.dirty ? 'o_form_dirty' : !__comp__.props.record.isNew ? 'o_form_saved' : '' }}" t-ref="compiled_view_root">
+                <Field id="'test'" name="'test'" record="__comp__.props.record" fieldInfo="__comp__.props.archInfo.fieldNodes['test']" readonly="__comp__.props.readonly"/>
+                <FormLabel id="'test'" fieldName="'test'" record="__comp__.props.record" fieldInfo="__comp__.props.archInfo.fieldNodes['test']" className="&quot;&quot;" string="__comp__.props.record.data['name']" />
+            </div>
+        </t>
+    `;
+    expect(compileTemplate(arch)).toHaveOuterHTML(expected);
+});
+
 test("properly compile simple div with field", () => {
     const arch = /*xml*/ `<form><div class="someClass">lol<field field_id="display_name" name="display_name"/></div></form>`;
     const expected = /*xml*/ `
