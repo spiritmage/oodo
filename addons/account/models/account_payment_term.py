@@ -60,14 +60,25 @@ class AccountPaymentTerm(models.Model):
 
     def _get_amount_due_after_discount(self, total_amount, untaxed_amount):
         self.ensure_one()
+        discount_amount_currency = 0
         if self.early_discount:
             percentage = self.discount_percentage / 100.0
             if self.early_pay_discount_computation in ('excluded', 'mixed'):
                 discount_amount_currency = (total_amount - untaxed_amount) * percentage
             else:
                 discount_amount_currency = total_amount * percentage
-            return self.currency_id.round(total_amount - discount_amount_currency)
-        return total_amount
+        active_model = self._context.get('active_model')
+        active_id = self._context.get('active_id')
+        if active_model == 'account.move' and active_id:
+            move = self.env[active_model].browse(active_id)
+            cash_rounding = move.invoice_cash_rounding_id
+            currency = move.currency_id
+            if cash_rounding:
+                discount_amount_currency += cash_rounding.compute_difference(
+                    currency,
+                    discount_amount_currency
+                )
+        return self.currency_id.round(total_amount - discount_amount_currency)
 
     @api.depends('company_id')
     def _compute_discount_computation(self):
