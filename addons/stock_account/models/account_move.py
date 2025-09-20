@@ -324,7 +324,7 @@ class AccountMoveLine(models.Model):
 
     def _get_exchange_journal(self, company):
         if (
-            self and self.move_id.sudo().stock_valuation_layer_ids and
+            self and self.account_id == self.product_id.categ_id.property_stock_account_input_categ_id and
             self.product_id.categ_id.property_valuation == 'real_time'
         ):
             return self.product_id.categ_id.property_stock_journal
