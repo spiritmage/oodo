@@ -150,7 +150,7 @@
         border-color: transparent;
     }
 
-    .o_menu_sections {
+    .o_menu_sections, .o_menu_systray:not(.o_home_menu_background .o_menu_systray) {
         .o_nav_entry, .dropdown-toggle {
             background: var(--NavBar-entry-backgroundColor, #{$o-navbar-background});
             border: $border-width solid transparent;
@@ -239,6 +239,14 @@
             color: var(--o-navbar-badge-color, $o-navbar-badge-color);
             text-shadow: var(--o-navbar-badge-text-shadow, #{$o-navbar-badge-text-shadow});
             transform: translate(-0.6em, -30%);
+        }
+    }
+}
+
+.o_home_menu_background .o_menu_systray {
+    .o_nav_entry, .dropdown-toggle {
+        &:hover {
+            background: rgba($black, 0.1);
         }
     }
 }
