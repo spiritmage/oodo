@@ -70,9 +70,14 @@ export class SelectMany2X extends Component {
         this.search(searchValue);
     }
     async search(searchValue) {
+        const domain = Object.values(this.props.domain).filter((item) => item !== null);
+        const selectedIds = this.props.selected.map((e) => e.id);
+        if (selectedIds.length) {
+            domain.push(["id", "not in", selectedIds]);
+        }
         const tuples = await this.orm.call(this.props.model, "name_search", [], {
             name: searchValue,
-            domain: Object.values(this.props.domain).filter((item) => item !== null),
+            domain: domain,
             operator: "ilike",
             limit: this.state.limit + 1,
         });
@@ -82,10 +87,6 @@ export class SelectMany2X extends Component {
             tuples.slice(0, this.state.limit).map(([id, _name]) => id),
             [...new Set(this.props.fields).add("display_name").add("name")]
         );
-    }
-    filteredSearchResult() {
-        const selectedIds = new Set(this.props.selected.map((e) => e.id));
-        return this.state.searchResults.filter((entry) => !selectedIds.has(entry.id));
     }
     async canCreate(name) {
         if (!this.props.create || !name.length) {
