@@ -93,6 +93,9 @@ export class ControlPanel extends Component {
             "";
         this.currentActiveId = this.env.searchModel?.globalContext.active_id || false;
         this.embeddedActionsKey = `${this.parentActionId}+${this.currentActiveId || ""}`;
+        this.isEmbeddedFetchedKey = `isEmbeddedFetched${this.parentActionId}+${
+            this.currentActiveId || ""
+        }+${user.userId}`;
         this.embeddedActionsConfig = user.settings.embedded_actions_config_ids || {};
 
         this.state = useState({
@@ -250,59 +253,32 @@ export class ControlPanel extends Component {
     }
 
     async onClickShowEmbedded() {
-        if (this.state.embeddedInfos.showEmbedded) {
-            this._setEmbeddedActionsConfig({ embedded_visibility: false });
-        } else {
-            if (!(this.embeddedActionsKey in this.embeddedActionsConfig)) {
-                // If there are embedded actions and no config has been found in the settings, we will fetch it from DB
-                // We need to fetch because it's possible that the config from DB was changed while it wasn't in the browser user settings
-                // We then need to keep the browser user settings up to date with the DB
-                const embeddedSettings = await this.orm.call(
-                    "res.users.settings",
-                    "get_embedded_actions_settings",
-                    [user.settings.id]
-                );
-                if (this.embeddedActionsKey in embeddedSettings) {
-                    this.embeddedActionsConfig = embeddedSettings;
-                    user.updateUserSettings(
-                        "embedded_actions_config_ids",
-                        this.embeddedActionsConfig
-                    );
-                    this.state.embeddedInfos.visibleEmbeddedActions =
-                        this._getEmbeddedActionsConfig("embedded_actions_visibility") || [];
-                    const embeddedOrderLocalStorageKey =
-                        this._getEmbeddedActionsConfig("embedded_actions_order");
-                    if (embeddedOrderLocalStorageKey) {
-                        this._sortEmbeddedActions(embeddedOrderLocalStorageKey);
-                    }
-                    this._setEmbeddedActionsConfig({ embedded_visibility: true });
-                } else {
-                    // Store the embedded actions config if not already done
-                    const config = {
-                        res_model: this.state.embeddedInfos.currentEmbeddedAction.parent_res_model,
-                        embedded_actions_visibility: [],
-                        embedded_visibility: true,
-                        embedded_actions_order: [],
-                    };
-                    // If there is no visible embedded actions, the current action (if it exists) is put by default
-                    if (this.state.embeddedInfos.embeddedActions?.length > 0) {
-                        const embeddedActionKey =
-                            this.state.embeddedInfos.currentEmbeddedAction?.id || false;
-                        if (
-                            !this.state.embeddedInfos.visibleEmbeddedActions.includes(
-                                embeddedActionKey
-                            )
-                        ) {
-                            this.state.embeddedInfos.visibleEmbeddedActions.push(embeddedActionKey);
-                            config.embedded_actions_visibility =
-                                this.state.embeddedInfos.visibleEmbeddedActions;
-                        }
-                    }
-                    this._setEmbeddedActionsConfig(config);
+        if (
+            !this.state.embeddedInfos.showEmbedded &&
+            !(this.embeddedActionKey in this.embeddedActionsConfig)
+        ) {
+            // Create a new embedded actions config if it was not already done
+            const config = {
+                res_model: this.state.embeddedInfos.currentEmbeddedAction.parent_res_model,
+                embedded_actions_visibility: [],
+                embedded_visibility: true,
+                embedded_actions_order: [],
+            };
+            // If there is no visible embedded actions, the current action (if it exists) is put by default
+            if (this.state.embeddedInfos.embeddedActions?.length > 0) {
+                const embeddedActionKey =
+                    this.state.embeddedInfos.currentEmbeddedAction?.id || false;
+                if (!this.state.embeddedInfos.visibleEmbeddedActions.includes(embeddedActionKey)) {
+                    this.state.embeddedInfos.visibleEmbeddedActions.push(embeddedActionKey);
+                    config.embedded_actions_visibility =
+                        this.state.embeddedInfos.visibleEmbeddedActions;
                 }
-            } else {
-                this._setEmbeddedActionsConfig({ embedded_visibility: true });
             }
+            this._setEmbeddedActionsConfig(config);
+        } else {
+            this._setEmbeddedActionsConfig({
+                embedded_visibility: !this.state.embeddedInfos.showEmbedded,
+            });
         }
         this.state.embeddedInfos.showEmbedded = !this.state.embeddedInfos.showEmbedded;
     }
