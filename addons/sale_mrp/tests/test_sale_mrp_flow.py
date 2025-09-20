@@ -2719,3 +2719,44 @@ class TestSaleMrpFlow(TestSaleMrpFlowCommon):
         # is linked to all moves (this is a known limitation).
         self.assertEqual(exchange_picking.move_ids.bom_line_id, self.bom_kit_1.bom_line_ids[0], "All moves in the exchange picking should be linked to the first BOM line.")
         self.assertEqual(exchange_picking.move_ids.quantity, 2)
+
+    def test_delivery_after_splitting_production(self):
+        """
+        Test that splitting the production also splits the delivery picking's move
+        and that quantities produced are correctly picked afterwards.
+        """
+        # Set product up with MTO + Manufacture with (empty) BoM
+        product = self._cls_create_product('Split Product', self.uom_unit, routes=[
+            self.company_data['default_warehouse'].mto_pull_id.route_id,
+            self.company_data['default_warehouse'].manufacture_pull_id.route_id,
+        ])
+        self.env['mrp.bom'].create({
+            'product_tmpl_id': product.product_tmpl_id.id,
+            'product_uom_id': self.env.ref('uom.product_uom_unit').id,
+        })
+
+        sale_order = self.env['sale.order'].create({
+            'partner_id': self.partner.id,
+            'order_line': [Command.create({
+                'name': f"2 of {self.product.name}",
+                'product_id': product.id,
+                'product_uom_qty': 2,
+                'product_uom': product.uom_id.id,
+            })],
+        })
+        sale_order.action_confirm()
+        sale_picking = sale_order.picking_ids
+        self.assertTrue(sale_picking)
+
+        mo = self.env['mrp.production'].search([('product_id', '=', product.id)], limit=1)
+        Form.from_action(self.env, mo.action_split()).save().action_split()
+        self.assertTrue(mo.backorder_ids)
+        self.assertEqual(len(sale_picking.move_ids), len(mo.backorder_ids))
+
+        for production in mo.backorder_ids:
+            Form(production).save().button_mark_done()
+        for move in sale_picking.move_ids:
+            self.assertRecordValues(move, [{'state': 'assigned', 'quantity': 1.0}])
+
+        sale_picking.button_validate()
+        self.assertEqual(sale_order.order_line.qty_delivered, 2.0)

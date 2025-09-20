@@ -1863,14 +1863,28 @@ class MrpProduction(models.Model):
 
             next_seq = max(production.procurement_group_id.mrp_production_ids.mapped("backorder_sequence"), default=1)
 
+            if production.move_dest_ids:
+                split_dest_move_vals = []
+                for qty_to_backorder in backorder_qtys:
+                    new_split_vals = production.move_dest_ids._split(qty_to_backorder)
+                    for split_val in new_split_vals:
+                        split_val['state'] = production.move_dest_ids.state
+                    split_dest_move_vals.extend(new_split_vals)
+                split_dest_moves = self.env['stock.move'].create(split_dest_move_vals)
+
             for qty_to_backorder in backorder_qtys:
                 next_seq += 1
-                backorder_vals_list.append(dict(
+                backorder_vals = dict(
                     backorder_vals,
                     product_qty=qty_to_backorder,
                     name=production._get_name_backorder(production.name, next_seq),
                     backorder_sequence=next_seq
-                ))
+                )
+                if production.move_dest_ids:
+                    dest_move = split_dest_moves.filtered(lambda m: m.product_uom_qty == qty_to_backorder)[:1]
+                    backorder_vals['move_dest_ids'] = dest_move
+                    split_dest_moves = split_dest_moves - dest_move
+                backorder_vals_list.append(backorder_vals)
 
         backorders = self.env['mrp.production'].with_context(skip_confirm=True).create(backorder_vals_list)
 
