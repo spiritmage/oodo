@@ -68,8 +68,15 @@
                 ('project_id', '!=', False),
                 '|', '|',
                     ('project_id.privacy_visibility', '!=', 'followers'),
+<<<<<<< 4ea113345537590a89c2c998141acd12767d5783
                     ('message_partner_ids', 'in', [user.partner_id.id]),
                     ('partner_id', '=', user.partner_id.id),
+||||||| 1cf61e1c0c7d990ac7ef47d1ca92a73823d4b3a4
+                    ('project_id.message_partner_ids', 'in', [user.partner_id.id])
+=======
+                    ('project_id.message_partner_ids', 'in', [user.partner_id.id]),
+                    ('task_id.message_partner_ids', 'in', [user.partner_id.id])
+>>>>>>> db9cdd8e69ff89f0f56d9bfb027e04232307658c
             ]</field>
             <field name="groups" eval="[(4, ref('hr_timesheet.group_hr_timesheet_approver'))]" />
         </record>
@@ -116,9 +123,10 @@
             <field name="name">Timesheets Analysis Report approver</field>
             <field name="model_id" ref="model_timesheets_analysis_report"/>
             <field name="domain_force">[
-                '|',
+                '|', '|',
                     ('project_id.privacy_visibility', '!=', 'followers'),
-                    ('project_id.message_partner_ids', 'in', [user.partner_id.id])
+                    ('project_id.message_partner_ids', 'in', [user.partner_id.id]),
+                    ('task_id.message_partner_ids', 'in', [user.partner_id.id])
             ]</field>
             <field name="groups" eval="[(4, ref('group_hr_timesheet_approver'))]"/>
         </record>
