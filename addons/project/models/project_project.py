@@ -1218,6 +1218,8 @@ class ProjectProject(models.Model):
         self.ensure_one()
         if callbacks.get("unarchive_project"):
             self.action_unarchive()
+        if unarchive_folder_id := callbacks.get("unarchive_documents_folder"):
+            self.env['documents.document'].browse(unarchive_folder_id).action_unarchive()
 
     def _get_template_from_project_undo_callbacks(self):
         self.ensure_one()
@@ -1225,6 +1227,9 @@ class ProjectProject(models.Model):
         if self.active:
             self.action_archive()
             callbacks["unarchive_project"] = True
+        if self.documents_folder_id and self.documents_folder_id.active:
+            self.documents_folder_id.action_archive()
+            callbacks["unarchive_documents_folder"] = self.documents_folder_id.id
         return callbacks
 
     def action_create_template_from_project(self):
@@ -1237,6 +1242,13 @@ class ProjectProject(models.Model):
             "params": {
                 "project_id": template.id,
                 "undo_method": "unlink",
+                "post_action": {
+                    "type": "ir.actions.client",
+                    "tag": "display_notification",
+                    "params": {
+                        "message": self.env._("Template converted back to regular project."),
+                    },
+                },
             },
         }
         if callbacks := self._get_template_from_project_undo_callbacks():
