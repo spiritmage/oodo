@@ -2,7 +2,7 @@ import { registry } from "@web/core/registry";
 import { Base } from "./related_models";
 import { _t } from "@web/core/l10n/translation";
 import { formatDate, formatDateTime, serializeDateTime } from "@web/core/l10n/dates";
-import { omit } from "@web/core/utils/objects";
+import { omit, deepCopy } from "@web/core/utils/objects";
 import { parseUTCString, qrCodeSrc, random5Chars, uuidv4, gte, lt } from "@point_of_sale/utils";
 import { floatIsZero, roundPrecision } from "@web/core/utils/numbers";
 import { roundCurrency } from "@point_of_sale/app/models/utils/currency";
@@ -322,18 +322,18 @@ export class PosOrder extends Base {
      * without impacting the other tools.
      */
     updateLastOrderChange() {
+        const lastOrderPreparationChange = deepCopy(this.last_order_preparation_change);
         const orderlineIdx = [];
         this.lines.forEach((line) => {
             if (!line.skip_change) {
                 orderlineIdx.push(line.preparationKey);
 
-                if (this.last_order_preparation_change.lines[line.preparationKey]) {
-                    this.last_order_preparation_change.lines[line.preparationKey]["quantity"] =
+                if (lastOrderPreparationChange.lines[line.preparationKey]) {
+                    lastOrderPreparationChange.lines[line.preparationKey]["quantity"] =
                         line.get_quantity();
-                    this.last_order_preparation_change.lines[line.preparationKey]["note"] =
-                        line.getNote();
+                    lastOrderPreparationChange.lines[line.preparationKey]["note"] = line.getNote();
                 } else {
-                    this.last_order_preparation_change.lines[line.preparationKey] = {
+                    lastOrderPreparationChange.lines[line.preparationKey] = {
                         attribute_value_ids: line.attribute_value_ids.map((a) => ({
                             ...a.serialize({ orm: true }),
                             name: a.name,
@@ -355,19 +355,20 @@ export class PosOrder extends Base {
 
         // Checks whether an orderline has been deleted from the order since it
         // was last sent to the preparation tools or updated. If so we delete older changes.
-        for (const [key, change] of Object.entries(this.last_order_preparation_change.lines)) {
+        for (const [key, change] of Object.entries(lastOrderPreparationChange.lines)) {
             const orderline = this.models["pos.order.line"].getBy("uuid", change.uuid);
             const lineNote = orderline?.note;
             const changeNote = change?.note;
             if (!orderline || (lineNote && changeNote && changeNote.trim() !== lineNote.trim())) {
-                delete this.last_order_preparation_change.lines[key];
+                delete lastOrderPreparationChange.lines[key];
             }
         }
-        this.last_order_preparation_change.sittingMode = this.takeaway ? "takeaway" : "dine in";
-        this.last_order_preparation_change.generalNote = this.general_note;
-        this.last_order_preparation_change.metadata = {
+        lastOrderPreparationChange.sittingMode = this.takeaway ? "takeaway" : "dine in";
+        lastOrderPreparationChange.generalNote = this.general_note;
+        lastOrderPreparationChange.metadata = {
             serverDate: serializeDateTime(DateTime.now()),
         };
+        this.last_order_preparation_change = lastOrderPreparationChange;
     }
 
     hasSkippedChanges() {
