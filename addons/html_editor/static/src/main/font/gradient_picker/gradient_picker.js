@@ -17,6 +17,7 @@ export class GradientPicker extends Component {
         setOperationCallbacks: { type: Function, optional: true },
         selectedGradient: { type: String, optional: true },
         noTransparency: { type: Boolean, optional: true },
+        onColorPointerLeave: { type: Function, optional: true },
     };
 
     setup() {
@@ -125,6 +126,26 @@ export class GradientPicker extends Component {
     onSizeChange(size) {
         this.state.size = size;
         this.onColorGradientChange();
+    }
+
+    onColorPointerOver(ev) {
+        const target = ev.target.closest(`[data-size]`);
+        if (!target || target.contains(ev.relatedTarget)) {
+            return;
+        }
+        const size = target.dataset.size;
+        const gradientColors = this.colors
+            .map((color) => `${color.hex} ${color.percentage}%`)
+            .join(", ");
+        const gradient = `radial-gradient(circle ${size} at ${this.positions.x}% ${this.positions.y}%, ${gradientColors})`;
+        this.props.onGradientPreview?.({ gradient });
+    }
+
+    onColorHoverOut(ev) {
+        const target = ev.target.closest(`[data-size]`);
+        if (target && !target.contains(ev.relatedTarget)) {
+            this.props.onColorPointerLeave();
+        }
     }
 
     onColorPercentageChange(colorIndex, ev) {

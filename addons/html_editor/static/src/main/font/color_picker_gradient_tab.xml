@@ -24,6 +24,7 @@
             setOnCloseCallback.bind="props.setOnCloseCallback"
             setOperationCallbacks.bind="props.setOperationCallbacks"
             selectedGradient="getCurrentGradientColor()"
+            onColorPointerLeave.bind="props.onColorPointerLeave"
             noTransparency="props.noTransparency"/>
     </div>
 </t>
