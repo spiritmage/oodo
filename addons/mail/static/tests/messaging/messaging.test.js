@@ -10,10 +10,11 @@ import {
     startServer,
     waitStoreFetch,
 } from "@mail/../tests/mail_test_helpers";
-import { describe, test } from "@odoo/hoot";
-import { Command, serverState, withUser } from "@web/../tests/web_test_helpers";
+
+import { describe, expect, test } from "@odoo/hoot";
 import { press } from "@odoo/hoot-dom";
 
+import { Command, getService, serverState, withUser } from "@web/../tests/web_test_helpers";
 import { rpc } from "@web/core/network/rpc";
 
 describe.current.tags("desktop");
@@ -67,6 +68,9 @@ test("Show conversations with new message in chat hub (outside of discuss app)",
         },
     ]);
     await start();
+    getService("bus_service").subscribe("discuss.channel/new_message", () =>
+        expect.step("discuss.channel/new_message")
+    );
     // simulate receiving new message (chat, outside discuss app)
     await withUser(userId, () =>
         rpc("/mail/message/post", {
@@ -75,9 +79,17 @@ test("Show conversations with new message in chat hub (outside of discuss app)",
             thread_model: "discuss.channel",
         })
     );
+    await expect.waitForSteps(["discuss.channel/new_message"]);
+    const [messageId] = pyEnv["mail.message"].search([["body", "=", "Chat Message 1"]]);
+    const [currentMemberId] = pyEnv["discuss.channel.member"].search([
+        ["channel_id", "=", chatId],
+        ["partner_id", "=", partnerId],
+    ]);
     await click(".o-mail-ChatBubble[name='Dumbledore']");
     await contains(".o-mail-ChatWindow-header:contains('Dumbledore')");
     await click(".o-mail-ChatWindow [title*='Close Chat Window']");
+    pyEnv["discuss.channel.member"].write([currentMemberId], { seen_message_id: messageId });
+
     // simulate receiving new message (group chat, outside discuss app)
     await withUser(userId, () =>
         rpc("/mail/message/post", {
@@ -86,6 +98,7 @@ test("Show conversations with new message in chat hub (outside of discuss app)",
             thread_model: "discuss.channel",
         })
     );
+    await expect.waitForSteps(["discuss.channel/new_message"]);
     await contains(".o-mail-ChatBubble[name='GroupChat']");
     await openDiscuss();
     await contains(".o-mail-Discuss[data-active]");
@@ -97,8 +110,10 @@ test("Show conversations with new message in chat hub (outside of discuss app)",
             thread_model: "discuss.channel",
         })
     );
+    await expect.waitForSteps(["discuss.channel/new_message"]);
     await click(".o-mail-DiscussSidebar-item:contains('Dumbledore'):has(.badge:contains(1))");
     await contains(".o-mail-Message:contains('Tricky')");
+
     // check no new chat window/bubble while in discuss app
     await openFormView("res.partner", partnerId);
     await contains(".o-mail-ChatBubble[name='GroupChat']");
