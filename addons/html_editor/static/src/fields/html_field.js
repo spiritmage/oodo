@@ -195,13 +195,26 @@ export class HtmlField extends Component {
         this.editor = editor;
     }
 
-    onChange() {
+    async onChange() {
         this.isDirty = true;
         this.props.record.model.bus.trigger("FIELD_IS_DIRTY", true);
+        // each time the field value is changed in the editor, save this value to write it later on blur.
+        if (this.state.showCodeView) {
+            this.newValue = this.codeViewRef.el.value;
+        }
+        else {
+            const content = await this.editor.getContent();
+            const value = normalizeHTML(content, this.clearElementToCompare.bind(this));
+            this.newValue = value;
+        }
     }
 
     onBlur() {
-        return this.commitChanges();
+        if (this.isDirty) {
+            this.editor.shared.media?.savePendingImages();
+            this.state.containsComplexHTML = computeContainsComplexHTML(this.newValue);
+            this.updateValue(this.newValue);
+        }
     }
 
     async toggleCodeView() {
