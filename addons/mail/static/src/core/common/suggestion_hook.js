@@ -1,7 +1,16 @@
+import { isContentEditable, isTextNode } from "@html_editor/utils/dom_info";
+import { rightPos } from "@html_editor/utils/position";
+import {
+    generatePartnerMentionElement,
+    generateRoleMentionElement,
+    generateSpecialMentionElement,
+    generateThreadMentionElement,
+} from "@mail/utils/common/format";
 import { status, useComponent, useEffect, useState } from "@odoo/owl";
 import { ConnectionAbortedError } from "@web/core/network/rpc";
 import { useService } from "@web/core/utils/hooks";
 import { useDebounced } from "@web/core/utils/timing";
+import { createTextNode } from "@web/core/utils/xml";
 
 export const DELAY_FETCH = 250;
 
@@ -86,6 +95,14 @@ export class UseSuggestion {
         let text = "";
         if (this.comp.composerService.htmlEnabled) {
             const selection = this.comp.editor.shared.selection.getEditableSelection();
+            if (
+                !isTextNode(selection.startContainer) ||
+                !isContentEditable(selection.startContainer) ||
+                !selection.isCollapsed
+            ) {
+                this.clearSearch();
+                return;
+            }
             start = selection.startOffset;
             end = selection.endOffset;
             text = selection.anchorNode.textContent;
@@ -164,7 +181,7 @@ export class UseSuggestion {
     }
     insert(option) {
         let position = this.search.position + 1;
-        if ([":", "::"].includes(this.search.delimiter)) {
+        if ([":", "::"].includes(this.search.delimiter) || this.comp.composerService.htmlEnabled) {
             position = this.search.position;
         }
         if (this.comp.composerService.htmlEnabled) {
@@ -188,16 +205,30 @@ export class UseSuggestion {
             this.composer.cannedResponses.push(option.cannedResponse);
         }
         if (this.comp.composerService.htmlEnabled) {
-            this.comp.editor.shared.dom.insert(option.label);
+            let inlineElement;
+            if (option.partner) {
+                inlineElement = generatePartnerMentionElement(option.partner);
+            } else if (option.isSpecial) {
+                inlineElement = generateSpecialMentionElement(option);
+            } else if (option.role) {
+                inlineElement = generateRoleMentionElement(option.role);
+            } else if (option.thread) {
+                inlineElement = generateThreadMentionElement(option.thread);
+            } else {
+                inlineElement = createTextNode(option.label);
+            }
+            this.comp.editor.shared.dom.insert(inlineElement);
+            const [anchorNode, anchorOffset] = rightPos(inlineElement);
+            this.comp.editor.shared.selection.setSelection({ anchorNode, anchorOffset });
             this.comp.editor.shared.history.addStep();
         } else {
             // remove the user-typed search delimiter
             this.composer.composerText =
                 this.composer.composerText.substring(0, position) +
                 this.composer.composerText.substring(this.composer.selection.end);
-            this.clearSearch();
             this.composer.insertText(`${option.label} `, position);
         }
+        this.clearSearch();
     }
     update() {
         if (!this.search.delimiter) {

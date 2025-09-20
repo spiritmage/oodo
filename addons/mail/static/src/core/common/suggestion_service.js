@@ -30,9 +30,6 @@ export class SuggestionService {
      * @returns {Array<[string, number, number]>}
      */
     getSupportedDelimiters(thread) {
-        if (this.composer.htmlEnabled) {
-            return [["::"], [":", undefined, 2]];
-        }
         return [["@"], ["#"], ["::"], [":", undefined, 2]];
     }
 

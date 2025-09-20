@@ -13,6 +13,7 @@ import {
     htmlTrim,
     setElementContent,
 } from "@web/core/utils/html";
+import { renderToElement } from "@web/core/utils/render";
 import { escapeRegExp } from "@web/core/utils/strings";
 import { getOrigin } from "@web/core/utils/urls";
 import { setAttributes } from "@web/core/utils/xml";
@@ -170,6 +171,65 @@ export function addLink(node, transformChildren) {
     return markup(node.outerHTML);
 }
 
+function formatThreadInMentionName(thread) {
+    const text = thread.parent_channel_id
+        ? `#${thread.parent_channel_id.displayName} > ${thread.displayName}`
+        : `#${thread.displayName}`;
+    return text;
+}
+
+/**
+ * @param {import("models").Persona} partner
+ * @return {HTMLElement}
+ */
+export function generatePartnerMentionElement(partner) {
+    return renderToElement("mail.Suggestion.Partner", {
+        href: router.stateToUrl({ model: "res.partner", resId: partner.id }),
+        partnerId: partner.id,
+        displayName: partner.name,
+    });
+}
+
+/**
+ * @param {Object} mention
+ * @param {string} mention.label
+ * @return {HTMLElement}
+ */
+export function generateSpecialMentionElement(mention) {
+    return renderToElement("mail.Suggestion.Special", {
+        label: mention.label,
+    });
+}
+
+/**
+ * @param {import("models").Thread} thread
+ * @return {HTMLElement}
+ */
+export function generateThreadMentionElement(thread) {
+    const className = thread.parent_channel_id
+        ? "o_channel_redirect o_channel_redirect_asThread"
+        : "o_channel_redirect";
+    const text = formatThreadInMentionName(thread);
+    return renderToElement("mail.Suggestion.Thread", {
+        href: router.stateToUrl({ model: "discuss.channel", resId: thread.id }),
+        threadId: thread.id,
+        displayName: text,
+        className,
+    });
+}
+
+/**
+ * @param {import("models").Role} role
+ * @return {HTMLElement}
+ */
+export function generateRoleMentionElement(role) {
+    return renderToElement("mail.Suggestion.Role", {
+        href: router.stateToUrl({ model: "res.role", resId: role.id }),
+        roleId: role.id,
+        displayName: role.name,
+    });
+}
+
 /**
  * @param body {string|ReturnType<markup>}
  * @param validRecords {Object}
@@ -180,69 +240,33 @@ function generateMentionsLinks(
     body,
     { partners = [], roles = [], threads = [], specialMentions = [] }
 ) {
-    const mentions = [];
+    const mentions = {};
     for (const partner of partners) {
         const placeholder = `@-mention-partner-${partner.id}`;
         const text = `@${partner.name}`;
-        mentions.push({
-            class: "o_mail_redirect",
-            id: partner.id,
-            model: "res.partner",
-            placeholder,
-            text,
-        });
         body = htmlReplace(body, text, placeholder);
+        mentions[placeholder] = generatePartnerMentionElement(partner);
     }
     for (const thread of threads) {
         const placeholder = `#-mention-channel-${thread.id}`;
-        let className, text;
-        if (thread.parent_channel_id) {
-            className = "o_channel_redirect o_channel_redirect_asThread";
-            text = `#${thread.parent_channel_id.displayName} > ${thread.displayName}`;
-        } else {
-            className = "o_channel_redirect";
-            text = `#${thread.displayName}`;
-        }
-        mentions.push({
-            class: className,
-            id: thread.id,
-            model: "discuss.channel",
-            placeholder,
-            text,
-        });
+        const text = formatThreadInMentionName(thread);
         body = htmlReplace(body, text, placeholder);
+        mentions[placeholder] = generateThreadMentionElement(thread);
     }
     for (const special of specialMentions) {
-        body = htmlReplace(
-            body,
-            `@${special}`,
-            markup`<a href="#" class="o-discuss-mention">@${special}</a>`
-        );
+        const text = `@${special}`;
+        const placeholder = `@-mention-special-${special}`;
+        body = htmlReplace(body, text, placeholder);
+        mentions[placeholder] = generateSpecialMentionElement({ label: special });
     }
     for (const role of roles) {
         const placeholder = `@-mention-role-${role.id}`;
         const text = `@${role.name}`;
-        mentions.push({
-            class: "o-discuss-mention",
-            id: role.id,
-            model: "res.role",
-            placeholder,
-            text,
-        });
         body = htmlReplace(body, text, placeholder);
+        mentions[placeholder] = generateRoleMentionElement(role);
     }
-    for (const mention of mentions) {
-        const link = document.createElement("a");
-        setAttributes(link, {
-            href: router.stateToUrl({ model: mention.model, resId: mention.id }),
-            class: mention.class,
-            "data-oe-id": mention.id,
-            "data-oe-model": mention.model,
-            target: "_blank",
-            contenteditable: "false",
-        });
-        link.textContent = mention.text;
-        body = htmlReplace(body, mention.placeholder, markup(link.outerHTML));
+    for (const [placeholder, element] of Object.entries(mentions)) {
+        body = htmlReplace(body, placeholder, markup(element.outerHTML));
     }
     return htmlEscape(body);
 }
