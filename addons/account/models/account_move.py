@@ -2905,6 +2905,10 @@ class AccountMove(models.Model):
             }
             for move in container['records']
         }
+        currency_rates_values_before = {
+            move: move.invoice_currency_rate
+            for move in container['records']
+        }
         yield
 
         to_delete = []
@@ -2917,11 +2921,13 @@ class AccountMove(models.Model):
             base_lines = get_base_lines(move)
             move_tax_lines_values_before = tax_lines_values_before.get(move, {})
             move_base_lines_values_before = base_lines_values_before.get(move, {})
+            currency_rate_value_before = currency_rates_values_before.get(move, {})
             if (
                 move.is_invoice(include_receipts=True)
                 and (
                     field_has_changed(moves_values_before, move, 'currency_id')
                     or field_has_changed(moves_values_before, move, 'move_type')
+                    or currency_rate_value_before != move.invoice_currency_rate and self.env.company.tax_calculation_rounding_method == 'round_globally'
                 )
             ):
                 # Changing the type of an invoice using 'switch to refund' feature or just changing the currency.
