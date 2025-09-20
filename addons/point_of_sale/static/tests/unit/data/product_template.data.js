@@ -408,6 +408,13 @@ export class ProductTemplate extends models.ServerModel {
             sequence: 1,
             product_tag_ids: [],
         },
+        {
+            id: 15,
+            name: "Extra Combo Product",
+            combo_ids: [3],
+            product_variant_ids: [15],
+            taxes_id: [],
+        },
     ];
     get_product_info_pos() {
         return {

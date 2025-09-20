@@ -206,4 +206,87 @@ describe("pos.order", () => {
         order.preset_time = "2025-08-11 14:00:00";
         expect(order.presetRequirementsFilled).toBe(true);
     });
+
+    test("priceDoesntChangeWhenChangingPreset", async () => {
+        const store = await setupPosEnv();
+        store.models["pos.preset"].get(1).pricelist_id = false;
+        const otherPreset = store.models["pos.preset"].get(2);
+        const comboProduct1 = store.models["product.combo.item"].get(5);
+        const comboProduct2 = store.models["product.combo.item"].get(6);
+        const comboProductExtra = store.models["product.combo.item"].get(7);
+        const template = store.models["product.template"].get(15);
+        const order = store.addNewOrder();
+        const order2 = store.addNewOrder();
+        const order3 = store.addNewOrder();
+        const order4 = store.addNewOrder();
+
+        // Same taxes_id for every product
+        store.models["product.product"].get(6).taxes_id = [1];
+
+        // Normal flow with extras
+        await store.addLineToOrder(
+            {
+                product_tmpl_id: template,
+                payload: [
+                    [{ combo_item_id: comboProduct1, qty: 2 }],
+                    [{ combo_item_id: comboProduct2, qty: 2 }],
+                ],
+                qty: 1,
+            },
+            order
+        );
+
+        expect(order.amount_total).toBe(34.5);
+        order.setPreset(otherPreset);
+        order.recomputeOrderData();
+        expect(order.amount_total).toBe(34.5);
+
+        // Normal flow
+        await store.addLineToOrder(
+            {
+                product_tmpl_id: template,
+                payload: [[{ combo_item_id: comboProduct1, qty: 2 }]],
+                qty: 1,
+            },
+            order2
+        );
+        expect(order2.amount_total).toBe(11.5);
+        order2.setPreset(otherPreset);
+        order2.recomputeOrderData();
+        expect(order2.amount_total).toBe(11.5);
+
+        // Flow with products with extra price
+        await store.addLineToOrder(
+            {
+                product_tmpl_id: template,
+                payload: [
+                    [{ combo_item_id: comboProduct1, qty: 2 }],
+                    [{ combo_item_id: comboProductExtra, qty: 2 }],
+                ],
+                qty: 1,
+            },
+            order3
+        );
+        expect(order3.amount_total).toBe(46);
+        order3.setPreset(otherPreset);
+        order3.recomputeOrderData();
+        expect(order3.amount_total).toBe(46);
+
+        // Flow with all the same product
+        await store.addLineToOrder(
+            {
+                product_tmpl_id: template,
+                payload: [
+                    [{ combo_item_id: comboProduct1, qty: 2 }],
+                    [{ combo_item_id: comboProduct1, qty: 2 }],
+                ],
+                qty: 1,
+            },
+            order4
+        );
+        expect(order4.amount_total).toBe(34.5);
+        order4.setPreset(otherPreset);
+        order4.recomputeOrderData();
+        expect(order4.amount_total).toBe(34.5);
+    });
 });

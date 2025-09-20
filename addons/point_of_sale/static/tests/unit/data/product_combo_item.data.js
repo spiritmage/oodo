@@ -32,5 +32,23 @@ export class ProductComboItem extends models.ServerModel {
             product_id: 11,
             extra_price: 50,
         },
+        {
+            id: 5,
+            combo_id: 3,
+            product_id: 5,
+            extra_price: 0,
+        },
+        {
+            id: 6,
+            combo_id: 3,
+            product_id: 6,
+            extra_price: 0,
+        },
+        {
+            id: 7,
+            combo_id: 3,
+            product_id: 6,
+            extra_price: 5,
+        },
     ];
 }

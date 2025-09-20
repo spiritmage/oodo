@@ -152,5 +152,12 @@ export class ProductProduct extends models.ServerModel {
             product_template_attribute_value_ids: [],
             product_template_variant_value_ids: [],
         },
+        {
+            id: 15,
+            display_name: "Extra Combo Product",
+            product_tmpl_id: 15,
+            lst_price: 10,
+            combo_ids: [3],
+        },
     ];
 }

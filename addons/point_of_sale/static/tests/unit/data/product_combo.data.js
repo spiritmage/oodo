@@ -24,5 +24,13 @@ export class ProductCombo extends models.ServerModel {
             qty_free: 1,
             qty_max: 1,
         },
+        {
+            id: 3,
+            name: "Extra Combo",
+            qty_max: 4,
+            qty_free: 2,
+            base_price: 10,
+            combo_item_ids: [5, 6, 7],
+        },
     ];
 }
