@@ -6,6 +6,29 @@ class EventEvent(models.Model):
     _inherit = ['event.event', 'pos.load.mixin']
 
     image_1024 = fields.Image("PoS Image", max_width=1024, max_height=1024)
+    pos_orders_price_total = fields.Integer('PoS orders price total', compute='_compute_pos_orders_price_total', groups='point_of_sale.group_pos_user')
+
+    @api.depends('company_id.currency_id', 'registration_ids.pos_order_line_id.price_subtotal_incl',
+                 'registration_ids.pos_order_line_id.currency_id', 'registration_ids.pos_order_line_id.order_id.state')
+    def _compute_pos_orders_price_total(self):
+        date_now = fields.Datetime.now()
+        event_subtotals = self.env['pos.order.line']._read_group(
+            [('event_ticket_id.event_id', 'in', self.ids), ('price_subtotal_incl', '!=', 0), ('order_id.state', 'in', ['paid', 'done'])],
+            ['event_ticket_id.event_id', 'currency_id'],
+            ['price_subtotal_incl:sum'],
+        )
+
+        event_subtotals_mapping = dict.fromkeys(self._origin, 0)
+        for event, currency, sum_price_subtotal_incl in event_subtotals:
+            event_subtotals_mapping[event] += event.currency_id._convert(
+                sum_price_subtotal_incl,
+                currency,
+                event.company_id or self.env.company,
+                date_now,
+            )
+
+        for event in self:
+            event.pos_orders_price_total = event_subtotals_mapping.get(event._origin, 0)
 
     @api.model
     def _load_pos_data_domain(self, data, config):
@@ -27,3 +50,12 @@ class EventEvent(models.Model):
             for slot_id, ticket_id in slot_ticket_ids
         ]
         return self._get_seats_availability(slot_tickets)
+
+    def action_view_linked_pos_orders(self):
+        """ Redirects to the Paid/Posted PoS Orders linked to the current event records. """
+        pos_order_action = self.env["ir.actions.actions"]._for_xml_id("point_of_sale.action_pos_pos_form")
+        pos_order_action.update({
+            'domain': [('state', 'in', ['paid', 'done']), ('lines.event_ticket_id.event_id', 'in', self.ids)],
+            'context': {'create': 0},
+        })
+        return pos_order_action
