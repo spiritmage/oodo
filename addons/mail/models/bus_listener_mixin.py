@@ -12,10 +12,17 @@ class BusListenerMixin(models.AbstractModel):
     ):
         """Use the given Store or create a Store from the given params and send this
         Store to ``self`` bus listener."""
+        skip_web_push = False
+        if kwargs.get('skip_web_push'):
+            skip_web_push = kwargs.pop('skip_web_push')
         if len(args) == 1 and isinstance(args[0], Store):
             assert not kwargs, f"should not have kwargs with Store: {kwargs}"
             store = args[0]
         else:
             store = Store(*args, **kwargs)
         if res := store.get_result():
+            if skip_web_push:
+                thread_data = res.get('mail.thread') or []
+                for t in thread_data:
+                    t["skip_web_push"] = skip_web_push
             self._bus_send(notification_type, res, subchannel=subchannel)

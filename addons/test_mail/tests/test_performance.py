@@ -1436,6 +1436,7 @@ class TestMessageToStorePerformance(BaseMailPerformance):
                                     "module_icon": "/base/static/description/icon.png",
                                     "name": "Test",
                                     "selfFollower": follower_1.id,
+                                    "skip_web_push": True,
                                 },
                             ),
                             "res.partner": self._filter_partners_fields(
@@ -1542,6 +1543,7 @@ class TestMessageToStorePerformance(BaseMailPerformance):
                                     "module_icon": "/base/static/description/icon.png",
                                     "name": "Test",
                                     "selfFollower": follower_2.id,
+                                    "skip_web_push": True,
                                 },
                             ),
                             "res.partner": self._filter_partners_fields(

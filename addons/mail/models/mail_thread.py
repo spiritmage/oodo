@@ -3267,6 +3267,7 @@ class MailThread(models.AbstractModel):
                     add_followers=True,
                     followers=followers,
                     notification_type="mail.message/inbox",
+                    skip_web_push=True,
                 )
 
     def _notify_thread_by_email(self, message, recipients_data, msg_vals=False,

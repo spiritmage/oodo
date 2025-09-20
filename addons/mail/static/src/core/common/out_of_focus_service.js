@@ -30,7 +30,7 @@ export class OutOfFocusService {
     async notify(message, thread) {
         const modelsHandleByPush = ["mail.thread", "discuss.channel"];
         if (
-            modelsHandleByPush.includes(message.thread?.model) &&
+            (modelsHandleByPush.includes(message.thread?.model) || message.thread?.skip_web_push) &&
             (await this.hasServiceWorkInstalledAndPushSubscriptionActive())
         ) {
             return;
