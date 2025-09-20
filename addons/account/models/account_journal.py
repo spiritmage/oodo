@@ -824,6 +824,13 @@ class AccountJournal(models.Model):
             # have to keep track of new journal codes when importing
             codes = [vals['code'] for vals in vals_list if 'code' in vals] if 'import_file' in self.env.context else False
             self._fill_missing_values(vals, protected_codes=codes)
+            if vals.get('alias_name') and vals.get('type') == 'sale':
+                record_name_prefix = vals.get('name', '').lower().replace(' ', '-')
+                current_alias = vals['alias_name']
+                if not current_alias.startswith(record_name_prefix + "--"):
+                    if "--" in current_alias:
+                        suffix = current_alias.split("--", 1)[1]
+                        vals['alias_name'] = f"{record_name_prefix}--{suffix}"
 
         journals = super(AccountJournal, self.with_context(mail_create_nolog=True)).create(vals_list)
 
