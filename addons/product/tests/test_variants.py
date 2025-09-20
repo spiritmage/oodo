@@ -401,6 +401,18 @@ class TestVariants(ProductVariantsCommon):
         product = product_form.save()
         self.assertEqual(uom_unit, product.uom_id)
 
+    def test_create_product_with_packaging_one_variant(self):
+        """Check that only one packaging gets created along with a single-attribute product."""
+        product_template = self.env['product.template'].create({
+            'name': "one variant template",
+            'attribute_line_ids': [Command.create({
+                'attribute_id': self.size_attribute.id,
+                'value_ids': [Command.set(self.size_attribute_s.ids)],
+            })],
+            'packaging_ids': [Command.create({'name': "packaging"})],
+        })
+        self.assertEqual(len(product_template.packaging_ids), 1)
+
 @tagged('post_install', '-at_install')
 class TestVariantsNoCreate(ProductAttributesCommon):
 
