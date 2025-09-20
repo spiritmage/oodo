@@ -359,6 +359,7 @@ export class PosData extends Reactive {
                     queue = false;
                     result = await this.orm.read(model, ids, fields, {
                         ...options,
+                        context: { display_default_code: false },
                         load: false,
                     });
                     break;
@@ -366,6 +367,7 @@ export class PosData extends Reactive {
                     queue = false;
                     result = await this.orm.searchRead(model, args, fields, {
                         ...options,
+                        context: { display_default_code: false },
                         load: false,
                     });
             }
@@ -533,6 +535,7 @@ export class PosData extends Reactive {
 
             const data = await this.orm.read(model, Array.from(ids), this.fields[model], {
                 load: false,
+                context: { display_default_code: false },
             });
             newRecordMap[model] = data;
         }
