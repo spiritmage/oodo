@@ -29,7 +29,11 @@ SELECT m.id                     AS id,
        m.product_id             AS product_id,
        Min(pc.id)               AS category_id,
        Min(po.partner_id)       AS partner_id,
-       Min(m.product_qty)       AS qty_total,
+       CASE
+          WHEN m.id = (SELECT Min(sm.id) FROM stock_move sm WHERE sm.purchase_line_id = m.purchase_line_id)
+          THEN pol.product_qty
+          ELSE 0
+       END                      AS qty_total,
        Sum(CASE
              WHEN (m.state = 'done' and pol.date_planned::date >= m.date::date) THEN (ml.quantity / ml_uom.factor * pt_uom.factor)
              ELSE 0
@@ -51,7 +55,7 @@ FROM   stock_move m
          ON ml.move_id = m.id
        LEFT JOIN uom_uom ml_uom
          ON ml_uom.id = ml.product_uom_id
-GROUP  BY m.id
+GROUP  BY m.id, pol.product_qty
 )""")
 
     def _read_group_select(self, aggregate_spec, query):
