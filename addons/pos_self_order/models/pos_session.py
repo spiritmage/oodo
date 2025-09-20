@@ -52,3 +52,14 @@ class PosSession(models.Model):
             )
             > 0
         )
+
+    @api.autovacuum
+    def _gc_session_sequences(self):
+        sequence_to_unlink_ids = self.env['ir.sequence']
+        for seq in self.env['ir.sequence'].search([('code', 'ilike', 'pos.order_')]):
+            if seq.code.split('_')[-1].isdigit():
+                session = self.env['pos.session'].browse(int(seq.code.split('_')[-1])).exists()
+                if session and session.state == 'closed':
+                    sequence_to_unlink_ids |= seq
+        if sequence_to_unlink_ids:
+            sequence_to_unlink_ids.sudo().unlink()
